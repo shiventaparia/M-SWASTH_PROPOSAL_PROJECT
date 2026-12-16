@@ -1,0 +1,9 @@
+{
+  "units": "mm",
+  "pivot": {"bolt_diameter": 6, "drill_diameter": 6.2},
+  "arms": {"length": 155, "height": 30, "depth": 24, "pivot_from_end": 15, "saddle_center_from_pivot": 95, "saddle_screw_spacing": 32, "saddle_pilot_diameter": 2.5},
+  "scale": {"radius": 108, "angles_deg": [0, 30, 60, 90]},
+  "carrier": {"length": 70, "width": 50, "pin_diameters": [3, 4], "clamp_diameter": 4.5, "clamp_xy": [35, 5], "cable_holes_xy": [[65, 22], [65, 29]], "cable_hole_diameter": 3.5},
+  "A": {"outline_xywh": [17, 12, 36, 26], "board_hole_diameter": 3.2, "board_holes_xy": [[20, 15], [20, 35], [50, 15], [50, 35]], "key_holes_xy": [[7, 8], [10, 42]]},
+  "B": {"outline_xywh": [17, 12, 36, 26], "board_hole_diameter": 3.2, "board_holes_xy": [[20, 15], [20, 35], [50, 15], [50, 35]], "key_holes_xy": [[7, 13], [10, 42]]}
+}

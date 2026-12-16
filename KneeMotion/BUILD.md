@@ -66,6 +66,10 @@ Replay uses the same parser and checks. Run `py -3 tests/hardware_acceptance.py`
 
 Flash the compiled sketch onto the actual ESP32 and run the command on a Windows USB connection at 921600 baud. Save a report from a full run, repeat after refitting both sensors, and unplug the cable during a run to verify that the actual serial driver returns RETRY. Then compare the hinge measurements against known angles and repeat the test across remounts. A packet-level pass establishes bench communication and sensor activity only. The next product gap is repeatable angle accuracy after sensor remounting, which requires measured error against a physical reference jig.
 
+## Reference hinge and remount test
+
+Use the [printable single-leg hinge and keyed sensor mounts](fixture/README.md) to compare the saved session angle trace with independent angle readings before and after removing both sensors. The guide includes the editable board geometry, a two-operator procedure and offline error calculations.
+
 ## Acceptance checklist
 | Test | What to record | What to do with a failure |
 | --- | --- | --- |
