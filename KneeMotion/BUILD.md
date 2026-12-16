@@ -1,7 +1,5 @@
 # Bench build and verification
 
-This guide describes the default knee setup. [SCREENING.md](SCREENING.md) documents the separate foot experiment. Firmware command F selects two ±16 g accelerometers (2048 counts/g), microphone off, flag bits 3 and 5. The same addresses then denote right and left foot channels. Do not walk tethered to the board.
-
 ## Parts for one rig
 | Quantity | Part | Selection detail |
 | --- | --- | --- |
@@ -66,7 +64,7 @@ The board sends 360-byte frames at approximately 100 Hz. The serial line uses 92
 | 38 | 160 signed int16 audio samples, zero when disabled |
 | 358 | CRC-16/CCITT-FALSE over the preceding 358 bytes, seed 0xffff, polynomial 0x1021 |
 
-ASCII host controls are M for motion, A for motion with audio, K for keepalive and X for stop. The host converts accelerations to m/s². The existing Stage 1 text firmware is compatible through CSV import only. It cannot stream into this new binary decoder. For existing recordings use the correct axis orientation and quiet start.
+ASCII host controls are M for motion, A for motion with audio, K for keepalive and X for stop. The host converts accelerations to m/s². Older Stage 1 text firmware is compatible through CSV import only. It cannot stream into this new binary decoder. For existing recordings use the correct axis orientation and quiet start.
 
 ## Troubleshooting
 - No port available. Use a USB data cable, check the bridge driver and close programs holding the port. Use localhost in desktop Chrome or Edge.

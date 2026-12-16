@@ -1,6 +1,15 @@
 # Evidence and optional research tools
 
-See [SCREENING.md](SCREENING.md) for the separate trained foot classifier, its limitations and the local thigh/shin training path.
+## Local knee models
+
+From the KneeMotion directory, install the optional Python dependencies with `python -m pip install -r requirements.txt`.
+
+After approvals, define one task, placement, side, timing protocol and independent reference outcome with a clinician. Document exclusions and repeat sessions. Record exactly five cycles on a consistent protocol and choose **Export features** on each fresh ESP32 session. Store the files outside Git. Copy examples/manifest.csv into that folder. Each row needs a unique feature filename, a coded participant identifier and a binary reference label. Use 1 for the prespecified case definition and 0 for controls. Never generate labels from sensor features. Repeat visits for one participant must use the same code. A minimum of five people per class only enables software execution.
+
+    python train.py knee ../private/manifest.csv ../private/local-knee.json
+    python train.py knee_audio ../private/manifest.csv ../private/local-audio.json
+
+Use the second command only for matched audio data. The first uses excursion, peak relative angular speed and time across five cycles. The second adds spectral peak and sound level. Choose **Load knee model**, then make a fresh five-cycle recording. The browser accepts coefficient JSON only. Independent validation remains necessary. The model loader cannot establish clinical provenance. Keep any research recordings private. The companion research.py compares exploratory algorithms separately.
 
 ## Engineering review
 The implementation is original. The following public repositories were reviewed through their README files and the source of the starting logger. None supplies clinical validation for this build.
@@ -36,6 +45,7 @@ Run from the extracted project folder on a system with Node 18+, a C++17 compile
     /tmp/kmframe > /tmp/km.bin
     node tests/check.js /tmp/km.bin
     python tests/model.py
+    python tests/screening.py
 
 The desktop C++ fixture uses the real packet structure and CRC. The JS test exercises frame fragmentation, a timer wrap, damaged packets, static and saturated audio, data gaps, synthetic angle and cycle recovery and the dashboard with mocked DOM and Web Serial objects. The ML test uses random artificial inputs. Neither test flashes an ESP32. The optional real-browser test requires an installed Playwright browser.
 

@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+*.bin
+*.wav
+*.json
+*.csv
+!KneeMotion/examples/manifest.csv
+!KneeMotion/examples/bench_log.csv
+*.pdf
+dashboard.png
+/private/
