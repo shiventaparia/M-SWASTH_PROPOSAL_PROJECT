@@ -1,0 +1,4 @@
+# Optional research evaluation only. Use Python 3.11 or 3.12.
+numpy>=1.26,<3
+scikit-learn>=1.5,<1.9
+scipy>=1.11,<2

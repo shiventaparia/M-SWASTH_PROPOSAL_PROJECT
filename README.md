@@ -1,5 +1,9 @@
 # KneeMotion AI — M-Swasth Objective Health Measurement Platform
 
+## Run the ESP32 and ML prototype
+
+Open [KneeMotion](KneeMotion/README.md) for the firmware and local dashboard. The [screening experiment](KneeMotion/SCREENING.md) includes a trained bilateral foot model, participant-level evaluation and a separate training path for thigh/shin recordings. The gait study is exploratory and missed 6 of 15 cases. Never use these scores for clinical triage. The original Stage 1 files below remain available for comparison.
+
 A nurse-operated IoT measurement concept for community knee assessment, built as the first use case of a reusable healthcare measurement platform.
 
 **Author:** Shiven Taparia  
