@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 210 297">
+<text x="12" y="17" font-family="sans-serif" font-size="6">B sensor mount | moving shin (0x69)</text>
+<text x="12" y="25" font-family="sans-serif" font-size="3.5">KneeMotion | mm | Print at 100% / Actual size | Bench fixture only</text>
+<text x="18" y="44" font-family="sans-serif" font-size="3.5">Removable carrier</text>
+<rect x="18" y="54" width="70" height="50" fill="none" stroke="#152d42" stroke-width="0.25" stroke-dasharray=""/>
+<circle cx="25" cy="67" r="1.5" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="21.5" y1="67" x2="28.5" y2="67" stroke="#152d42" stroke-width="0.25"/>
+<line x1="25" y1="63.5" x2="25" y2="70.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="28" cy="96" r="2.0" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="24.5" y1="96" x2="31.5" y2="96" stroke="#152d42" stroke-width="0.25"/>
+<line x1="28" y1="92.5" x2="28" y2="99.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="53" cy="59" r="2.25" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="49.5" y1="59" x2="56.5" y2="59" stroke="#152d42" stroke-width="0.25"/>
+<line x1="53" y1="55.5" x2="53" y2="62.5" stroke="#152d42" stroke-width="0.25"/>
+<rect x="35" y="66" width="36" height="26" fill="none" stroke="#152d42" stroke-width="0.25" stroke-dasharray="1 1"/>
+<text x="37" y="79.0" font-family="sans-serif" font-size="3.5">B  +X →</text>
+<circle cx="38" cy="69" r="1.6" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="34.5" y1="69" x2="41.5" y2="69" stroke="#152d42" stroke-width="0.25"/>
+<line x1="38" y1="65.5" x2="38" y2="72.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="38" cy="89" r="1.6" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="34.5" y1="89" x2="41.5" y2="89" stroke="#152d42" stroke-width="0.25"/>
+<line x1="38" y1="85.5" x2="38" y2="92.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="68" cy="69" r="1.6" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="64.5" y1="69" x2="71.5" y2="69" stroke="#152d42" stroke-width="0.25"/>
+<line x1="68" y1="65.5" x2="68" y2="72.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="68" cy="89" r="1.6" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="64.5" y1="89" x2="71.5" y2="89" stroke="#152d42" stroke-width="0.25"/>
+<line x1="68" y1="85.5" x2="68" y2="92.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="83" cy="76" r="1.75" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="79.5" y1="76" x2="86.5" y2="76" stroke="#152d42" stroke-width="0.25"/>
+<line x1="83" y1="72.5" x2="83" y2="79.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="83" cy="83" r="1.75" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="79.5" y1="83" x2="86.5" y2="83" stroke="#152d42" stroke-width="0.25"/>
+<line x1="83" y1="79.5" x2="83" y2="86.5" stroke="#152d42" stroke-width="0.25"/>
+<text x="114" y="44" font-family="sans-serif" font-size="3.5">Fixed saddle</text>
+<rect x="114" y="54" width="70" height="50" fill="none" stroke="#152d42" stroke-width="0.25" stroke-dasharray=""/>
+<circle cx="121" cy="67" r="1.5" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="117.5" y1="67" x2="124.5" y2="67" stroke="#152d42" stroke-width="0.25"/>
+<line x1="121" y1="63.5" x2="121" y2="70.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="124" cy="96" r="2.0" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="120.5" y1="96" x2="127.5" y2="96" stroke="#152d42" stroke-width="0.25"/>
+<line x1="124" y1="92.5" x2="124" y2="99.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="149" cy="59" r="2.25" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="145.5" y1="59" x2="152.5" y2="59" stroke="#152d42" stroke-width="0.25"/>
+<line x1="149" y1="55.5" x2="149" y2="62.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="133.0" cy="79.0" r="1.25" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="129.5" y1="79.0" x2="136.5" y2="79.0" stroke="#152d42" stroke-width="0.25"/>
+<line x1="133.0" y1="75.5" x2="133.0" y2="82.5" stroke="#152d42" stroke-width="0.25"/>
+<circle cx="165.0" cy="79.0" r="1.25" fill="none" stroke="#152d42" stroke-width="0.25"/>
+<line x1="161.5" y1="79.0" x2="168.5" y2="79.0" stroke="#152d42" stroke-width="0.25"/>
+<line x1="165.0" y1="75.5" x2="165.0" y2="82.5" stroke="#152d42" stroke-width="0.25"/>
+<text x="12" y="135" font-family="sans-serif" font-size="3.5">Top view at 0°. Mark +X towards the right and +Y away from the observer.</text>
+<text x="12" y="143" font-family="sans-serif" font-size="3.5">Match carrier and saddle orientation before drilling. Confirm PCB sensor axes.</text>
+<text x="12" y="155" font-family="sans-serif" font-size="3.5">Pins Ø3 and Ø4. Match actual dowels and tune carrier clearance on scrap.</text>
+<text x="12" y="163" font-family="sans-serif" font-size="3.5">Saddle screw pilots Ø2.5. Clamp pilot/clearance per actual fastener.</text>
+<text x="12" y="171" font-family="sans-serif" font-size="3.5">Countersink saddle screws flush. Keep metal clear of PCB traces.</text>
+<text x="12" y="179" font-family="sans-serif" font-size="3.5">Two holes near the lead edge take a cable tie over the insulated cable.</text>
+<text x="12" y="191" font-family="sans-serif" font-size="3.5">Example PCB pattern. Regenerate after measuring both boards.</text>
+<rect x="12" y="241" width="100" height="30" fill="none" stroke="#152d42" stroke-width="0.25" stroke-dasharray=""/>
+<text x="12" y="280" font-family="sans-serif" font-size="3.5">Check box against a ruler: 100 mm wide × 30 mm high.</text>
+<text x="12" y="286" font-family="sans-serif" font-size="3.5">If either dimension differs, correct print scaling and reprint.</text>
+</svg>

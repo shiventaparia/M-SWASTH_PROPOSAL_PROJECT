@@ -4,15 +4,23 @@
 *{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#122f46;font:15px/1.5 system-ui,sans-serif}header{background:#102e45;color:white}main,nav{width:min(1160px,94%);margin:auto}nav,.row,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}nav{padding:20px 0}nav strong{font-size:24px;letter-spacing:-1px}nav span{color:#9fe7d8}h1{font-size:32px;letter-spacing:-1px;margin:24px 0 6px}h2{font-size:18px;margin:0}p{margin:6px 0 15px}small,.muted{color:#496378;font-size:14px}.panel,.metrics{background:white;border:1px solid #d9e4e8;border-radius:14px;padding:20px;margin:16px 0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}.metrics div{padding:0 22px;border-right:1px solid #e3ebef}.metrics div:last-child{border:none}b{font-size:29px;display:block;letter-spacing:-1px}button,select,.file,input[type=text]{border:1px solid #bcced5;border-radius:8px;background:white;padding:10px 14px;color:#153850;font:600 14px system-ui;cursor:pointer}button:hover,.file:hover{background:#edf9f7}.primary{color:white;background:#006d64;border-color:#006d64}.primary:hover{background:#00554e}button:disabled{opacity:.45;cursor:default}.actions{justify-content:flex-start;gap:8px}#status{background:#d8f1eb;color:#085b53;font-weight:600;padding:10px 16px;border-radius:8px;margin-top:15px}#status.warn{background:#fff1db;color:#88400b}canvas{display:block;width:100%;height:210px}.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.pair .panel{margin:0}.pair canvas{height:155px}summary{cursor:pointer;color:#006d64;font-weight:650}footer{margin:22px 0 40px}#live{color:#006d64}#stop{color:#ac3222}input{accent-color:#00786c}label{display:inline-block}#history{white-space:pre-wrap}#origin{font-weight:700;color:#006d64}
 @media(max-width:760px){.pair{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;gap:14px}b{font-size:22px}h1{font-size:26px}nav span{font-size:12px}}
 @media print{body{background:white}.controls,.actions,summary,details,#live{display:none}main{width:100%}nav strong{color:#123}nav{padding:0}canvas{height:155px}.panel,.metrics{break-inside:avoid;margin:8px 0;padding:10px}h1{margin:5px 0}.pair{grid-template-columns:1fr 1fr}.pair canvas{height:120px}footer{margin:6px}}
+#benchreport{display:none}
+@media print{
+ body>header,main>*:not(#benchreport){display:none!important}
+ #benchreport{display:block;padding:18px;color:#111}
+ #benchreport dt{font-weight:700;margin-top:12px}
+ #benchreport dd{margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+}
 [hidden]{display:none!important} #margin{color:#006d64;font-size:23px;letter-spacing:0}</style>
 <header><nav><strong>Knee<span>Motion</span></strong><span>ENGINEERING LAB &nbsp; / &nbsp; LOCAL SESSION</span></nav></header>
 <main>
-<div class=row><h1>Movement review</h1><div class=actions><button id=print>Print report</button><button id=features>Export features</button></div></div>
+<div class=row><h1>Movement review</h1><div class=actions><button id=print>Print bench summary</button><button id=features>Export features</button></div></div>
 <div class=row><div><span id=origin></span> &nbsp; <span id=meta></span></div><span id=live role=status></span></div>
 <section class="panel controls">
 <div class=actions><button id=demo class=primary>Five-cycle demo</button><button id=fault>Test a data gap</button><label class=file>Open CSV or session<input type=file hidden id=file accept=".csv,.json"></label><button id=csv>Save motion CSV</button><button id=save>Save session</button></div>
 <details id=hardware><summary style="margin-top:15px">Record from ESP32</summary>
 <p>Bench use only. Hold still for the first 2 seconds, then rotate around the shared Y axis. Recording stops after 120 seconds. A microphone may capture speech.</p>
+<p id=serialhelp class=muted>Offline analysis is available without an ESP32.</p>
 <div class=actions><label><input type=checkbox id=mic> Enable audio with permission</label><button class=primary id=start>Connect & record</button><button id=stop disabled>Stop</button></div></details>
 </section>
 <div id=status role=status></div>
@@ -26,9 +34,27 @@
 </div>
 <section class=panel><h2>Compare recordings</h2><p class=muted>Pin a recording, then open another from the same rig and task. Differences describe the signals only.</p><div class=actions><button id=pin>Pin current</button><button id=clear>Clear reference</button></div><div id=history></div></section>
 </div><footer class=muted>Research prototype • No diagnosis or referral advice. Angle assumes aligned sensors. Cycle thresholds are experimental. Audio levels depend on microphone placement. No network uploads.</footer>
+<article id=benchreport aria-label="Printable bench summary">
+<h1>KneeMotion bench summary</h1>
+<p>Mechanical hinge protocol · hinge5-v1 · Engineering use only · Not a clinical report</p>
+<dl>
+<dt>Recording</dt><dd id=reportsource></dd>
+<dt>Quality</dt><dd id=reportquality></dd>
+<dt>Motion measurements</dt><dd id=reportmotion></dd>
+<dt>Same-rig retest comparison</dt><dd id=reportcompare></dd>
+</dl>
+<p>Use the same hinge, mounting alignment and procedure for each retest. Values are estimates. This summary does not contain audio or model outputs.</p>
+</article>
 </main><script src="analysis.js"></script><script src="screening.js"></script>
 <script>
 const $=id=>document.getElementById(id),put=(id,x)=>$(id).textContent=String(x);
+function serialReady(){
+ const ready=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&!!navigator.serial;
+ put('serialhelp',ready?'Browser ready. Plug in the ESP32 with a USB data cable and close Arduino Serial Monitor.':
+   'To capture from an ESP32, launch KneeMotion locally and open the printed 127.0.0.1 address in desktop Chrome or Edge. Demo and file import still work.');
+ $('start').disabled=!ready;
+ return ready;
+}
 let current,result,sound,reference,reader,recording=false;
 function chart(id,values,step,start,color,unit,empty){
  const c=$(id),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;
@@ -64,6 +90,7 @@ function compare(){
    if(result.features)text+='    •    Excursion change: '+(result.features.excursion_deg-reference.features.excursion_deg).toFixed(1)+'°    •    Cycle difference: '+(result.features.cycles-reference.features.cycles);
  }
  put('history',text);
+ put('reportcompare',text||'No pinned recording. Compare only runs collected using the same rig and protocol.');
 }
 function showStatus(s,bad=false){put('status',s);$('status').className=bad?'warn':''}
 let localModel=null;
@@ -104,6 +131,10 @@ function show(d){
  const r=analyze(d.rows,d.flags),a=(d.flags&16)?{issue:"Damaged serial frame"}:acoustic(d.pcm,d.flags);
  $('kneepanel').hidden=false;current=d;result=r;sound=a;$('csv').disabled=!!(d.flags&23);
  const f=r.features;
+ put('reportsource',d.source+' • '+d.rows.length+' samples • '+r.t.at(-1).toFixed(2)+' s');
+ put('reportquality',f?'Motion quality checks passed.':'Measurements withheld: '+r.issues.join(' / '));
+ put('reportmotion',f?f.excursion_deg.toFixed(1)+'° excursion • '+f.peak_relative_dps.toFixed(1)+'°/s peak speed • '+f.cycles+' completed cycles'+
+   (f.five_cycles_s?' • First five cycles: '+f.five_cycles_s.toFixed(2)+' s':''):'None reported.');
  put('origin',d.source);put('meta',d.rows.length+' samples   /   '+r.t.at(-1).toFixed(2)+' s   /   '+(Number.isFinite(r.rate)?r.rate.toFixed(1):'—')+' Hz');
  showStatus(f?'Motion checks passed. '+(a.issue||'Audio available for exploration.'):'Review recording • '+r.issues.join(' / '),!f||!!(d.pcm.length&&a.issue));
  put('rom',f?f.excursion_deg.toFixed(1)+'°':'—');put('speed',f?f.peak_relative_dps.toFixed(1)+'°/s':'—');
@@ -145,7 +176,7 @@ $('start').onclick=async()=>{
  let port,writer,timer,timeout,stalled=false;
  const d={rows:[],pcm:[],source:'ESP32 bench recording',flags:0},decoder=new Decoder(),mic=$('mic').checked;
  try{
-  if(!navigator.serial)throw Error('Use Chrome or Edge on localhost.');
+  if(!serialReady())return;
   $('start').disabled=true;port=await navigator.serial.requestPort();
   await port.open({baudRate:921600,bufferSize:65536});writer=port.writable.getWriter();reader=port.readable.getReader();
   invalidate('New recording in progress. Model output paused.');
@@ -170,7 +201,10 @@ $('start').onclick=async()=>{
   if(decoder.bad||d.rows[0][0]!==0)d.flags|=16;
   if(mic&&(d.flags&8))throw Error('Microphone mode mismatch');
   show(d);put('live','Capture ended');
- }catch(ex){put('live','');invalidate('Capture failed. '+ex.message)}
+ }catch(ex){
+  if(!port&&ex.name==='NotFoundError')put('live','No port selected. Check the USB data cable and try again.');
+  else{put('live','');invalidate('Capture failed. '+ex.message)}
+ }
  finally{
   clearInterval(timer);clearInterval(timeout);recording=false;
   if(writer){try{await writer.write(new Uint8Array([88]))}catch{}writer.releaseLock()}
@@ -178,9 +212,9 @@ $('start').onclick=async()=>{
   if(port)try{await port.close()}catch{}
   for(const id of ['demo','fault','file'])$(id).disabled=false;
   $('mic').disabled=false;
-  $('stop').disabled=true;$('start').disabled=false;
+  $('stop').disabled=true;serialReady();
  }
 };
 window.onresize=draw;window.onbeforeprint=draw;window.onafterprint=draw;
-show(simulated());
+show(simulated());serialReady();
 </script></html>

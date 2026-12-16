@@ -1,0 +1,9 @@
+rig_id,pair_id,mount_operator,reader,target_deg,stage,reference_deg,device_deg
+SYNTHETIC,1,OP1,OP2,0,before,0,0
+SYNTHETIC,1,OP1,OP2,30,before,29.8,30.8
+SYNTHETIC,1,OP1,OP2,60,before,60.1,58.1
+SYNTHETIC,1,OP1,OP2,90,before,89.9,92.9
+SYNTHETIC,1,OP1,OP2,0,after,0.1,1.1
+SYNTHETIC,1,OP1,OP2,30,after,30.4,32.4
+SYNTHETIC,1,OP1,OP2,60,after,60.2,59.2
+SYNTHETIC,1,OP1,OP2,90,after,90,94

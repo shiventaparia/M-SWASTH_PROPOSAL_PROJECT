@@ -9,3 +9,11 @@ __pycache__/
 *.pdf
 dashboard.png
 /private/
+
+acceptance-reports/
+
+# Source dimensions, printable design and synthetic fixture only.
+!KneeMotion/fixture/dimensions.json
+!KneeMotion/fixture/printable/*.pdf
+!KneeMotion/fixture/readings-template.csv
+!KneeMotion/fixture/synthetic-readings.csv
