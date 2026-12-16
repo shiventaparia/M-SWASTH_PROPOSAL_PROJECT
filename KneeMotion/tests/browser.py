@@ -1,0 +1,29 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as p:
+    b=p.chromium.launch(headless=True)
+    page=b.new_page(viewport={'width':1350,'height':1050})
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.goto(Path('index.html').resolve().as_uri())
+    assert page.inner_text('#count')=='5'
+    page.screenshot(path='dashboard.png',full_page=True)
+    page.click('#walk')
+    assert 'margin' in page.inner_text('#margin')
+    page.click('#demo')
+    page.click('#pin')
+    page.click('#fault')
+    assert page.is_disabled('#features')
+    page.set_input_files('#file','examples/steady.csv')
+    assert 'change' in page.inner_text('#history')
+    page.click('#demo')
+    page.on('dialog',lambda d:d.accept())
+    with page.expect_download() as d:
+        page.click('#save')
+    page.set_input_files('#file',{'name':'session.json','mimeType':'application/json','buffer':d.value.path().read_bytes()})
+    assert '625' in page.inner_text('#peak')
+    page.set_viewport_size({'width':390,'height':844})
+    assert page.evaluate("document.body.scrollWidth<=innerWidth")
+    assert not errors,errors
+    print('Dashboard, gap, CSV, session reload, comparison and mobile passed')
+    b.close()
