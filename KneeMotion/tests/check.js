@@ -23,7 +23,7 @@ recover.push(corrupt,()=>n++);
 assert.equal(n,799);assert.equal(recover.bad,1);
 console.log('Motion, audio, CSV, fault handling, C++ frame, CRC, rollover and recovery passed');
 // Mock Web Serial with actual C++ packets, and invoke dashboard event handlers.
-const ui={},context={...a,...require("../screening"),gaitModel:require("../gait-model"),relativeModel:require("../relative-model"),console,confirm:()=>true,Uint8Array,window:{devicePixelRatio:1},
+const ui={},context={...a,...require("../screening"),console,confirm:()=>true,Uint8Array,window:{devicePixelRatio:1},
  document:{getElementById(id){return ui[id]??={clientWidth:600,clientHeight:180,getContext:()=>new Proxy({},{get:()=>()=>{}})}}},
  setInterval,clearInterval,setTimeout};
 let reads=0,closed=false;
@@ -33,40 +33,22 @@ context.navigator={serial:{requestPort:async()=>({open:async()=>{},close:async()
  cancel:async()=>{},releaseLock(){}})}})}};
 let script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 vm.runInNewContext(script,context);
-ui.walk.onclick();assert(ui.margin.textContent.includes('Relative margin'));assert(!ui.margin.textContent.includes('withheld'));ui.demo.onclick();assert.equal(ui.count.textContent,'5');ui.pin.onclick();ui.fault.onclick();assert(ui.features.disabled);
+ui.demo.onclick();assert.equal(ui.count.textContent,'5');ui.pin.onclick();ui.fault.onclick();assert(ui.features.disabled);
 ui.demo.onclick();assert(ui.history.textContent.includes('change'));context.document.getElementById('mic').checked=true;
 (async()=>{
  await ui.start.onclick();assert(closed);assert.equal(ui.count.textContent,'2');assert.equal(ui.origin.textContent,'ESP32 bench recording');
  assert(ui.peak.textContent.includes('1000'));
- ui.mode.value='feet';ui.mode.onchange();
- const demo=context.footDemo(),data=Buffer.alloc(demo.rows.length*360);
- demo.rows.forEach((row,i)=>{
-  const frame=data.subarray(i*360,i*360+360);
-  frame.write('KM2!');frame.writeUInt32LE(i,4);frame.writeUInt32LE(i*10000,8);frame.writeUInt16LE(40,12);
-  for(const j of [4,10])frame.writeInt16LE(Math.round(row[j]*2048/9.80665),14+2*(j-2));
-  frame.writeUInt16LE(a.crc16(frame.subarray(0,358)),358);
- });
- const commands=[];let ready;
- const gate=new Promise(resolve=>{ready=resolve});
- context.navigator.serial.requestPort=async()=>({
-  open:async()=>{},close:async()=>{},
-  writable:{getWriter:()=>({write:async c=>{commands.push(c[0]);ready()},releaseLock(){}})},
-  readable:{getReader:()=>({read:async()=>{await gate;if(!reads++)return {value:data};ui.stop.onclick();return {done:true}},
-    cancel:async()=>{},releaseLock(){}})}
- });
- reads=0;await ui.start.onclick();
- assert.equal(commands[0],70);assert.equal(commands.at(-1),88);
- assert(ui.margin.textContent.includes('margin'));
- assert(ui.kneepanel.hidden);ui.fault.onclick();assert.equal(ui.margin.textContent,'Withheld');
+ // Reject a legacy bilateral packet even when the CRC is valid.
  reads=0;
- const packet=data.subarray(3600,3960);
- packet.writeUInt16LE(8,12);
+ const packet=b.subarray(3600,3960);
+ packet.writeUInt16LE(40,12);
  packet.writeUInt16LE(a.crc16(packet.subarray(0,358)),358);
  await ui.start.onclick();assert.equal(ui.margin.textContent,'Withheld');
  assert(ui.status.textContent.includes('Unexpected sensor mode'));
  assert(ui.print.disabled&&ui.save.disabled);
- ui.walk.onclick();assert(!ui.print.disabled);
- console.log('Simulated dashboard, knee and foot Web Serial capture passed');
+ ui.demo.onclick();assert(!ui.print.disabled);
+ assert.throws(()=>vm.runInNewContext('show({...simulated(),flags:40})',context),/Only thigh/);
+ console.log('Single-leg serial capture and incompatible recording rejection passed');
 })();
 
 const offAxis=structuredClone(d.rows);

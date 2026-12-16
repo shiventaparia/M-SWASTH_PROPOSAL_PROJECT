@@ -6,8 +6,7 @@ import webbrowser
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route={'/':('index.html','text/html'),'/analysis.js':('analysis.js','text/javascript')}
-        for filename in ('screening.js','gait-model.js','relative-model.js'):
-            route['/'+filename]=(filename,'text/javascript')
+        route['/screening.js']=('screening.js','text/javascript')
         if self.path not in route:
             self.send_error(404)
             return

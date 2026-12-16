@@ -33,7 +33,7 @@ class Decoder{
       const us=u(8);
       if(this.prev!==null)this.t+=((us-this.prev)>>>0)/1000;
       this.prev=us;
-      emit([u(4),this.t,...Array.from({length:12},(_,i)=>s(14+i*2)*(i%6<3?9.80665/((s(12)&32)?2048:8192):1/65.5))],
+      emit([u(4),this.t,...Array.from({length:12},(_,i)=>s(14+i*2)*(i%6<3?9.80665/8192:1/65.5))],
         Array.from({length:160},(_,i)=>s(38+2*i)),s(12));
       k+=360;
     }

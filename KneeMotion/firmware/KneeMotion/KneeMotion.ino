@@ -9,7 +9,7 @@ static int32_t slots[320];
 static Frame frame;
 static volatile uint32_t overflowCount = 0;
 static uint32_t seen = 0;
-static bool running = false, audio = false, feetMode = false;
+static bool running = false, audio = false;
 static uint32_t lastCommand = 0;
 
 static bool IRAM_ATTR overflow(i2s_chan_handle_t, i2s_event_data_t*, void*) {
@@ -74,12 +74,8 @@ void loop(){
     int c=Serial.read();
     if(c=='X') stopCapture();
     if(c=='K') lastCommand=millis();
-    if((c=='A'||c=='M'||c=='F')&&!running){
+    if((c=='A'||c=='M')&&!running){
       frame.seq=0; lastCommand=millis();
-      feetMode=c=='F';
-      const uint8_t range=feetMode?24:8;
-      if(!regWrite(0x68,0x1C,range)||!regWrite(0x69,0x1C,range))return;
-      delay(40);
       audio=c=='A';
       if(audio) ESP_ERROR_CHECK(i2s_channel_enable(rx));
       running=true; seen=overflowCount;
@@ -87,7 +83,7 @@ void loop(){
   }
   if(!running){delay(1);return;}
   if(millis()-lastCommand>3000){stopCapture();return;}
-  frame.flags=feetMode?32:0;
+  frame.flags=0;
   if(audio){
     size_t n=0;
     if(i2s_channel_read(rx,slots,sizeof(slots),&n,100)!=ESP_OK || n!=sizeof(slots)){
