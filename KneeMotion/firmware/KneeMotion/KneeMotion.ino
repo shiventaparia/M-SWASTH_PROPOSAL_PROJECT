@@ -4,7 +4,7 @@
 #include "driver/i2s_std.h"
 #include "Frame.h"
 
-static constexpr char firmwareId[] = "kneemotion-km2-bench-acceptance-v1";
+static constexpr char firmwareId[] = "kneemotion-km2-usb-v2";
 static i2s_chan_handle_t rx;
 static int32_t slots[320];
 static Frame frame;
@@ -39,6 +39,28 @@ static bool readIMU(uint8_t a, unsigned start) {
   }
   return true;
 }
+// AD0 selects the bus address. Both MPU6050s should report WHO_AM_I 0x68.
+static bool probeIMU(uint8_t address, unsigned offset, bool report) {
+  Wire.beginTransmission(address);
+  uint8_t status = Wire.endTransmission();
+  int identity = -1;
+  bool readable = false;
+  if (status == 0) {
+    Wire.beginTransmission(address);
+    Wire.write(0x75);
+    if (Wire.endTransmission(false) == 0 && Wire.requestFrom(address, (uint8_t)1) == 1) {
+      identity = Wire.read();
+      if (identity == 0x68 && initIMU(address)) {
+        delay(10);
+        readable = readIMU(address, offset);
+      }
+    }
+  }
+  if (report) {
+    Serial.printf("KM_IMU %02X %u %d %u\r\n", address, status, identity, readable ? 1 : 0);
+  }
+  return readable;
+}
 static void stopCapture(){
   running=false;
   if(audio) i2s_channel_disable(rx);
@@ -48,7 +70,9 @@ void setup(){
   Serial.begin(921600);
   Wire.begin(21,22,400000);
   Wire.setTimeOut(8);
-  if(!initIMU(0x68)||!initIMU(0x69)){
+  bool thigh = probeIMU(0x68, 0, false);
+  bool shin = probeIMU(0x69, 6, false);
+  if (!thigh || !shin) {
     Serial.println("IMU_ERROR"); return;
   }
   i2s_chan_config_t ch=I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0,I2S_ROLE_MASTER);
@@ -70,7 +94,6 @@ void setup(){
   Serial.println("KM_READY");
 }
 void loop(){
-  if(!rx){delay(100);return;}
   while(Serial.available()){
     int c=Serial.read();
     if(c=='X') stopCapture();
@@ -78,6 +101,13 @@ void loop(){
       Serial.print("KM_FW ");
       Serial.println(firmwareId);
     }
+    if (c == 'D' && !running) {
+      probeIMU(0x68, 0, true);
+      probeIMU(0x69, 6, true);
+      Serial.println("KM_DIAG_END");
+    }
+    // Partial rigs still answer V and D. Streaming requires a dual-sensor boot.
+    if (!rx) continue;
     if(c=='K') lastCommand=millis();
     if((c=='A'||c=='M')&&!running){
       frame.seq=0; lastCommand=millis();

@@ -1,0 +1,24 @@
+name: KneeMotion Windows launcher
+on:
+  push:
+    branches: [kneemotion/bench-release-candidate]
+    paths:
+      - 'KneeMotion/**'
+      - '.github/workflows/kneemotion-usb.yml'
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: KneeMotion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the packaged batch launcher with simulated USB devices
+        run: py -3 tests/usb_bringup.py
+      - name: Verify replay, error handling and evidence preservation
+        run: py -3 tests/bench_kit.py

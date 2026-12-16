@@ -14,14 +14,15 @@ import time
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent
+WINDOWS = os.name == "nt"
 SOURCES = (
-    "Start-Bench-Windows.bat", "BENCH-KIT.md", "bench_kit.py",
+    "Start-Bench-Windows.bat", "BENCH-KIT.md", "bench_kit.py", "bench/usb.py",
     "bench/__init__.py", "bench/protocol.py", "bench/synthetic.py", "bench/hold_angles.js",
     "accept_hardware.py", "analysis.js", "fixture/read_angles.js",
     "fixture/__init__.py", "fixture/compare.py", "fixture/readings-template.csv", "fixture/provisional-targets.md",
     "fixture/dimensions.json", "firmware/KneeMotion/KneeMotion.ino", "firmware/KneeMotion/Frame.h",
 )
-CHECKS = ("installation", "port", "dual_imu", "before", "remount", "after",
+CHECKS = ("installation", "port", "usb_check", "dual_imu", "before", "remount", "after",
           "worksheet", "backlash", "stage_mae", "paired_error_change", "return_to_zero")
 
 
@@ -73,10 +74,10 @@ class Packet:
             if result.get("reason"):
                 print(f"    {result['reason']}")
         print(f"Packet: {self.directory}", flush=True)
-        return 0 if outcome in ("PASS", "REPLAY_COMPLETE") else 1
+        return 0 if outcome in ("PASS", "REPLAY_COMPLETE", "SINGLE_ADDRESS", "BOTH_READABLE") else 1
 
 
-def installation(packet):
+def check_files(packet):
     try:
         hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in SOURCES}
         manifest = ROOT / "bench-package.json"
@@ -85,11 +86,18 @@ def installation(packet):
             for name, digest in hashes.items():
                 if declared["sha256"].get(name) != digest:
                     raise Retry(f"Package file changed: {name}. Extract a clean kit.")
+        if sys.version_info < (3, 10):
+            raise Retry("Install Python 3.10 or newer and reopen the launcher.")
+        packet.summary.update(sha256=hashes, python=sys.version.split()[0])
+    except (OSError, KeyError, ValueError, TypeError, AttributeError) as exc:
+        raise Retry("Missing or invalid kit files. Extract the complete ZIP and retry.") from exc
+
+
+def installation(packet):
+    try:
         version = subprocess.check_output(["node", "--version"], timeout=5, text=True).strip()
         if not re.fullmatch(r"v\d+\.\d+\.\d+", version) or int(version.split(".")[0][1:]) < 18:
             raise Retry("Install Node.js 18 or newer and reopen the launcher.")
-        if sys.version_info < (3, 10):
-            raise Retry("Install Python 3.10 or newer and reopen the launcher.")
         from bench import protocol
         from fixture import compare
         import accept_hardware
@@ -107,7 +115,7 @@ def installation(packet):
     except (OSError, ImportError, KeyError, ValueError, TypeError, AttributeError,
             SyntaxError, subprocess.SubprocessError) as exc:
         raise Retry(f"Installation check failed ({type(exc).__name__}). Check kit files and Node.js.") from exc
-    packet.summary.update(protocol=protocol.PROTOCOL, sha256=hashes, python=sys.version.split()[0],
+    packet.summary.update(protocol=protocol.PROTOCOL,
                           node=version, limits=protocol.LIMITS,
                           schedule={"acceptance_seconds": protocol.ACCEPTANCE_SECONDS,
                                     "stage_seconds": protocol.STAGE_SECONDS, "window_seconds": 1,
@@ -148,8 +156,8 @@ def confirm(instructions):
 
 
 def pick_port(packet):
-    if os.name != "nt":
-        raise Retry("Real mode requires Windows and a physical ESP32 on a COM port.")
+    if not WINDOWS:
+        raise Retry("USB access requires Windows and a physical ESP32 on a COM port.")
     try:
         import serial
         from serial.tools import list_ports
@@ -315,20 +323,61 @@ def angle_rows(packet, name, frames, protocol, compare):
     return rows
 
 
-def live_workflow(packet, protocol, compare, hardware):
-    packet.begin("port")
-    serial, selected = pick_port(packet)
+def installed_firmware():
     firmware_source = (ROOT / "firmware/KneeMotion/KneeMotion.ino").read_text(encoding="utf-8")
     firmware = re.search(r'firmwareId\[\]\s*=\s*"([!-~]+)"', firmware_source)
     if not firmware:
         raise Retry("The installed firmware source is missing its build marker.")
+    return firmware[1]
+
+
+def usb_workflow(packet):
+    try:
+        from bench import usb
+        import accept_hardware as hardware
+    except (ImportError, SyntaxError) as exc:
+        raise Retry("USB tools unavailable. Extract the complete ZIP and retry.") from exc
+    packet.summary["protocol"] = "KM-USB-1"
+    packet.check("READY")
+    print("USB only. No hinge required. Full bench acceptance is NOT_TESTED.")
+    packet.begin("port")
+    serial, selected = pick_port(packet)
+    expected = installed_firmware()
+    packet.summary.update(expected_firmware=expected, baud=hardware.BAUD)
+    try:
+        port = serial.Serial(selected, hardware.BAUD, timeout=0.1, write_timeout=0.5)
+    except OSError as exc:
+        raise Retry(f"Cannot open {selected}. Close Serial Monitor, the dashboard and other "
+                    "port users. " + usb.RECONNECT) from exc
+    try:
+        with port:
+            packet.check("OPENED")
+            packet.begin("usb_check")
+            sensors = usb.probe(port, expected)
+    except usb.DiagnosticError as exc:
+        raise Retry(str(exc)) from exc
+    except OSError as exc:
+        raise Retry("USB connection lost. " + usb.RECONNECT) from exc
+    packet.summary.update(firmware_id=expected, sensors=sensors)
+    for address, item in sensors.items():
+        print(f"{address}  {item['state']}  WHO_AM_I={item['who_am_i'] or 'unavailable'}")
+    outcome, action = usb.interpret(sensors)
+    print(action)
+    packet.check(outcome, next_action=action)
+    return packet.finish(outcome, "NOT_TESTED")
+
+
+def live_workflow(packet, protocol, compare, hardware):
+    packet.begin("port")
+    serial, selected = pick_port(packet)
+    firmware = installed_firmware()
     with serial.Serial(selected, hardware.BAUD, timeout=0.15, write_timeout=0.5) as live:
         packet.check("PASS")
         packet.begin("dual_imu")
         live_inputs(packet)
         confirm("Prepare to rotate each sensor mount gently during the dual-IMU check.")
         print("Starting the dual-IMU capture. Rotate both mounts, then refit the fixture.", flush=True)
-        measure(packet, hardware, "acceptance", protocol.ACCEPTANCE_SECONDS, live=live, firmware=firmware[1])
+        measure(packet, hardware, "acceptance", protocol.ACCEPTANCE_SECONDS, live=live, firmware=firmware)
         packet.check("PASS")
         packet.begin("backlash")
         a = number("60 deg backlash check: relative gauge reading approaching from below")
@@ -353,7 +402,7 @@ def live_workflow(packet, protocol, compare, hardware):
             packet.save()
             confirm("Keep the hinge still at zero. Reader: write B gauge readings at each READ cue.")
             frames = measure(packet, hardware, stage, protocol.STAGE_SECONDS, live=live,
-                             firmware=firmware[1], progress=cue_callback(protocol))
+                             firmware=firmware, progress=cue_callback(protocol))
             readings = {str(target): number(f"{stage}: B gauge reading taken at the {target} deg READ cue")
                         for target, _, _ in protocol.HOLDS}
             packet.summary["references"][stage].update(
@@ -435,24 +484,32 @@ def assess(packet, rows, protocol, compare):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--usb", action="store_true", help="Idle USB sensor check without a hinge")
     modes.add_argument("--real", action="store_true", help="Physical fixture on Windows, using live serial only")
     modes.add_argument("--replay", nargs="?", const="", metavar="SYNTHETIC_DIR",
                        help="Synthetic replay exercise, with optional replacement fixture directory")
     parser.add_argument("--out", type=Path, default=Path.home() / "KneeMotion Bench Runs")
     args = parser.parse_args()
     real = args.real
-    if not real and args.replay is None:
-        print("KneeMotion | R = REAL mechanical bench | P = SYNTHETIC replay")
-        choice = ask("Choose R or P").upper()
-        if choice not in ("R", "P"):
-            parser.error("Choose R for live bench or P for synthetic replay.")
+    usb_only = args.usb
+    if not real and not usb_only and args.replay is None:
+        print("KneeMotion | U = USB sensor check | R = REAL mechanical bench | P = SYNTHETIC replay")
+        choice = ask("Choose U, R or P").upper()
+        if choice not in ("U", "R", "P"):
+            parser.error("Choose U for USB, R for live bench or P for synthetic replay.")
+        usb_only = choice == "U"
         real = choice == "R"
     mode = "REAL BENCH" if real else "SYNTHETIC REPLAY"
+    if usb_only:
+        mode = "USB SENSOR CHECK"
     print(f"\n=== {mode} ===", flush=True)
-    if not real:
+    if not real and not usb_only:
         print("Synthetic replay exercises the tools. The physical result is always NOT_TESTED.")
     packet = Packet(args.out, mode)
     try:
+        check_files(packet)
+        if usb_only:
+            return usb_workflow(packet)
         protocol, compare, hardware = installation(packet)
         packet.check("PASS" if real else "REPLAY_OK")
         if real:

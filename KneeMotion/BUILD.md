@@ -1,5 +1,7 @@
 # Bench build and verification
 
+Before building the hinge, run `.\Start-Bench-Windows.bat --usb` for the [one- or two-module wiring and USB check](BENCH-KIT.md#usb-sensor-check-before-building-the-hinge).
+
 ## Parts for one rig
 | Quantity | Part | Selection detail |
 | --- | --- | --- |

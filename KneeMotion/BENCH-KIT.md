@@ -2,11 +2,32 @@
 
 Use the kit with the [mechanical reference hinge](fixture/README.md), a flashed ESP32 and two distinct operator codes. Keep the microphone disconnected and use a local Windows account and output folder. This protocol covers one paired fixture run.
 
+## USB sensor check before building the hinge
+
+Use the ESP32-WROOM DevKit and a 3.3 V-compatible MPU6050 breakout with 3.3 V I²C pull-ups. Leave the microphone disconnected. Unplug USB before changing wires.
+
+| ESP32 | First module A | Second module B |
+| --- | --- | --- |
+| 3V3 | VCC | VCC |
+| GND | GND | GND |
+| GPIO21 | SDA | SDA |
+| GPIO22 | SCL | SCL |
+| Address strap | AD0 to GND for 0x68 | AD0 to 3V3 for 0x69 |
+
+1. **One module today.** With soldered male headers on both boards, four female-to-female leads connect power, ground, SDA and SCL. Use a fifth lead from AD0 to a spare GND pin for A. Four suffice if the breakout already straps AD0 low. Test B alone at 0x69 with an available 3V3 connection for AD0. If the only 3V3 pin is occupied, use a proper splitter or wait for the breadboard. Leave INT, XDA and XCL open.
+2. **Two modules later.** Use a breadboard and male-ended leads to share the four connections in the table. Set the two AD0 straps separately. Plug USB back in after wiring so the firmware checks both sensors at boot.
+3. **Flash once.** Upload this kit's `firmware/KneeMotion/KneeMotion.ino` with Arduino-ESP32 3.1.3 and the ESP32 Dev Module target. Leave Frame.h beside it. Close Serial Monitor. An `IMU_ERROR` at startup is expected with fewer than two readable devices. The idle USB check still works. The same sketch runs full KM2 capture when both are ready.
+4. **Run.** Install Python 3.10+ and pyserial 3.5 as described below. In PowerShell from this folder run `.\Start-Bench-Windows.bat --usb`, or double-click the launcher and choose **U**. Enter the detected ESP32 COM port. USB mode needs no Node.js. It sends X to stop streaming, V for the firmware ID and D for one idle probe of each address. It never starts a motion or microphone stream.
+
+`NO_RESPONSE` means neither address acknowledged. `SINGLE_ADDRESS` means one address returned the expected identity and a complete motion register block. When two modules are wired, the same address on both, loose jumpers and an unpowered board can give the same observation. Test each alone and check AD0. Both addresses normally report WHO_AM_I **0x68**. `BOTH_READABLE` is the point to move on to the fixture workflow. A register read alone cannot establish accuracy, motion or independent streams. See the [MPU6050 register map, section 4.32](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map.pdf#page=45).
+
+Each attempt saves a local summary with physical acceptance **NOT_TESTED**. A busy port requires closing other serial apps. For an old or missing firmware reply check the selected port and upload the matching sketch. After unplugging, reconnect and recheck the port number before retrying.
+
 ## Prepare and launch
 
 1. Extract the entire ZIP to a writable local Windows folder. Install Python 3.10 or newer, Node.js 18 or newer on PATH, and the USB-to-serial driver for the ESP32 board. Real mode uses pyserial 3.5. Replay needs only Python and Node.js. You can stage the Windows installers, driver and pyserial wheel on removable media before going offline.
 2. If pyserial needs to be installed on the offline PC, open PowerShell in the extracted directory and run `py -3 -m pip install --no-index --find-links .\wheels pyserial==3.5`. Use `python` in place of `py -3` if that is the Python command on this PC. Put the staged wheel in `wheels` if it was supplied separately. Install the USB driver and flash the supported [firmware](firmware/KneeMotion/KneeMotion.ino) before starting. Record the ID of the binary you flashed in the equipment log. Close Serial Monitor, browser serial capture and any other app using the port.
-3. Double-click **Start-Bench-Windows.bat**. Choose **R** for the real mechanical fixture or **P** for the synthetic exercise. Real mode enumerates COM ports, checks for a USB device on the selected port, opens it at 921600 baud and requires a compatible firmware marker on all three captures. The dual-IMU check also requires valid CRCs, continuous timing and movement from both sensors. The kit runs locally without a browser or network connection.
+3. Double-click **Start-Bench-Windows.bat**. Choose **U** for USB bring-up, **R** for the real mechanical fixture or **P** for the synthetic exercise. Real mode enumerates COM ports, checks for a USB device on the selected port, opens it at 921600 baud and requires a compatible firmware marker on all three captures. The dual-IMU check also requires valid CRCs, continuous timing and movement from both sensors. The kit runs locally without a browser or network connection.
 4. The console prints the packet path. The default parent is `%USERPROFILE%\KneeMotion Bench Runs`. For a different writable local parent, run `.\Start-Bench-Windows.bat --out "D:\Bench Runs"`. Each start creates a fresh UTC timestamp and UUID directory.
 
 ## Real bench procedure
@@ -24,7 +45,7 @@ Use the kit with the [mechanical reference hinge](fixture/README.md), a flashed 
 
 Raw evidence is off by default. Type **KEEP** in real mode to save clean CRC-validated motion frames under the packet's `motion` folder. The retained streams use a firmware marker header and contain zero microphone bytes in the audio field. Even with opt-in, a transport-invalid capture contributes diagnostic counts only. Summary JSON contains measurements and provenance only. Never use patient identifiers, names, or recordings. For frame-level review of a retained hold, run `node bench/hold_angles.js --motion "<packet>\motion\before.bin" -1 9 19 29 39` with the packet's recorded sign and the chosen stage file. The stored motion-frame SHA-256 covers those bytes after the header.
 
-Replay always displays **SYNTHETIC REPLAY** and sets the physical result to **NOT_TESTED**. The supplied fixture is generated locally from known nominal holds. Run `.\Start-Bench-Windows.bat --replay`, or generate input files in a new folder with `py -3 -m bench.synthetic D:\SyntheticCapture` from the extracted kit and pass that directory with `--replay D:\SyntheticCapture`. External replay input must have the synthetic firmware marker and the three expected capture names. This lets you exercise short, missing or damaged synthetic inputs safely. Exit code **0** means physical PASS or REPLAY_COMPLETE, as identified in the packet. **1** means unsuccessful run and **2** means command usage or launcher setup failure.
+Replay always displays **SYNTHETIC REPLAY** and sets the physical result to **NOT_TESTED**. The supplied fixture is generated locally from known nominal holds. Run `.\Start-Bench-Windows.bat --replay`, or generate input files in a new folder with `py -3 -m bench.synthetic D:\SyntheticCapture` from the extracted kit and pass that directory with `--replay D:\SyntheticCapture`. External replay input must have the synthetic firmware marker and the three expected capture names. This lets you exercise short, missing or damaged synthetic inputs safely. Exit code **0** means a readable USB address, physical PASS or REPLAY_COMPLETE, as identified in the packet. **1** means unsuccessful run and **2** means command usage or launcher setup failure.
 
 ## Build the offline ZIP
 
@@ -32,7 +53,11 @@ From the branch's `KneeMotion` directory, run `py -3 -m bench.package_kit ..\Kne
 
 Run the package and launcher checks from a checkout with `py -3 tests/bench_kit.py` or `python3 tests/bench_kit.py` on Linux.
 
+Run `py -3 tests/usb_bringup.py` for simulated serial cases against the packaged entry point. On Windows the tests invoke the batch launcher.
+
 ## Windows and physical verification
+
+First run **U** with the ESP32 alone, A alone, B alone and both together, powering down before each change. Check the reported addresses and identity against the table. Confirm the USB packet has no raw files and shows physical NOT_TESTED. Check a busy port, an older sketch and a disconnect during the query, then repeat with the matching sketch and both modules. Verify normal KM2 motion capture after diagnostics.
 
 1. Extract the built ZIP to a Windows folder with spaces. Disconnect networking and use Explorer to launch it. Run the built-in replay twice. Verify the console stays open, each result says `REPLAY_COMPLETE` and `NOT_TESTED`, and two distinct packet paths exist. Run the external replay with a missing or damaged file and verify `RETRY`.
 2. In real mode confirm that no board or an absent COM number yields `RETRY`. Use a second application to hold the correct port open and confirm the kit reports the access failure. Close the other app, re-launch and confirm the USB driver opens the correct port at 921600 baud. Verify the actual flashed firmware marker and both IMUs' motion during acceptance. Move only one sensor on a separate attempt and verify `RETRY`.
