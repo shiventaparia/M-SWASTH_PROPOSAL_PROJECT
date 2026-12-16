@@ -20,7 +20,8 @@ MASK = 0xFFFFFFFF
 
 
 class Capture:
-    def __init__(self):
+    def __init__(self, on_frame=None):
+        self.on_frame = on_frame
         self.pending = bytearray()
         self.boot = bytearray()
         self.corrupt = 0
@@ -47,9 +48,11 @@ class Capture:
                 del self.pending[0]
                 continue
             self.frames.append(MOTION.unpack_from(frame)[1:])
+            if self.on_frame is not None:
+                self.on_frame(frame)
             del self.pending[:FRAME_BYTES]
 
-    def report(self, target, termination):
+    def report(self, target, termination, *, require_movement=True):
         frames = self.frames
         reasons = []
         missing = seq_errors = timestamp_errors = wraps = 0
@@ -108,7 +111,7 @@ class Capture:
             }
             if errors:
                 reasons.append(f"{name} reported I²C read failures. Check power, wiring and AD0.")
-            if len(set(good)) < 2 or gyro_span < MIN_GYRO_SPAN_DPS:
+            if require_movement and (len(set(good)) < 2 or gyro_span < MIN_GYRO_SPAN_DPS):
                 reasons.append(f"{name} lacks movement evidence. Rotate that mount and retry.")
             if saturated:
                 reasons.append(f"{name} reached the sensor range. Move the jig more slowly.")
@@ -131,7 +134,7 @@ class Capture:
         }
 
 
-def read_live(port, target, capture, clock=time.monotonic):
+def read_live(port, target, capture, clock=time.monotonic, *, progress=None):
     """Own one motion session on an already-open pyserial port."""
     try:
         # Opening the port can reset the DevKit. Allow time for both IMUs to initialise.
@@ -152,6 +155,8 @@ def read_live(port, target, capture, clock=time.monotonic):
                 if first_timestamp is None:
                     first_timestamp = capture.frames[0][1]
                 elapsed = ((capture.frames[-1][1] - first_timestamp) & MASK) / 1_000_000
+                if progress is not None:
+                    progress(elapsed)
                 if target <= elapsed <= target + 5:
                     return "complete"
             if now - last_data > (2 if capture.frames else 4):

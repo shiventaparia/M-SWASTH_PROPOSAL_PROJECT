@@ -11,6 +11,7 @@ KneeMotion measures how the thigh and shin move relative to each other. One ESP3
 | Try the five-cycle example without hardware | Download the repository ZIP, extract it and open [index.html](KneeMotion/index.html) in Chrome or Edge |
 | Wire the breadboard and verify the hinge | [Build guide](KneeMotion/BUILD.md) |
 | Flash the ESP32 | [KneeMotion.ino](KneeMotion/firmware/KneeMotion/KneeMotion.ino) with Frame.h in the same folder |
+| Run the offline Windows fixture test | [Bench kit guide](KneeMotion/BENCH-KIT.md) and [Start-Bench-Windows.bat](KneeMotion/Start-Bench-Windows.bat) |
 | Connect a board on Windows | Install Python 3, then run [Start-Windows.bat](KneeMotion/Start-Windows.bat) |
 | Record motion or optional sound | [Dashboard instructions](KneeMotion/README.md) |
 | Run tests or train a local model | [Research guide](KneeMotion/RESEARCH.md) |

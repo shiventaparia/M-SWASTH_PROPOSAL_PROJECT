@@ -39,6 +39,10 @@ Addresses must be 0x68 and 0x69. Leave MPU INT, XDA and XCL unused. L/R low sele
 4. Run the local server described in README.md. Expand **Record from ESP32**, choose **Connect & record**, then select the board. Wait for the sample timer, keep still for 2 seconds, then move the hinge slowly through five full excursions and return. Press **Stop**. Analysis runs after capture ends. A motion-only run requires no microphone. Maximum 12,000 frames.
 5. Inspect the graph and save the JSON. Repeat with microphone enabled in a quiet, authorised setting. An INMP441 may capture speech. The board only enables its audio clock after the A command. Close the recording explicitly. A missing keepalive stops capture after about three seconds.
 
+## Windows bench kit
+
+Double-click [Start-Bench-Windows.bat](Start-Bench-Windows.bat) for the guided, offline mechanical-hinge test. The [bench kit guide](BENCH-KIT.md) covers the offline ZIP, installation, physical and replay modes, and local test packets.
+
 ## Windows hardware acceptance
 
 From the KneeMotion directory, install the pinned ESP32 core and compile the full sketch. Use Arduino CLI 1.2.2 and Python 3 on PATH.
