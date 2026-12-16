@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#122f46;font:15px/1.5 system-ui,sans-serif}header{background:#102e45;color:white}main,nav{width:min(1160px,94%);margin:auto}nav,.row,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}nav{padding:20px 0}nav strong{font-size:24px;letter-spacing:-1px}nav span{color:#9fe7d8}h1{font-size:32px;letter-spacing:-1px;margin:24px 0 6px}h2{font-size:18px;margin:0}p{margin:6px 0 15px}small,.muted{color:#496378;font-size:14px}.panel,.metrics{background:white;border:1px solid #d9e4e8;border-radius:14px;padding:20px;margin:16px 0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}.metrics div{padding:0 22px;border-right:1px solid #e3ebef}.metrics div:last-child{border:none}b{font-size:29px;display:block;letter-spacing:-1px}button,select,.file,input[type=text]{border:1px solid #bcced5;border-radius:8px;background:white;padding:10px 14px;color:#153850;font:600 14px system-ui;cursor:pointer}button:hover,.file:hover{background:#edf9f7}.primary{color:white;background:#006d64;border-color:#006d64}.primary:hover{background:#00554e}button:disabled{opacity:.45;cursor:default}.actions{justify-content:flex-start;gap:8px}#status{background:#d8f1eb;color:#085b53;font-weight:600;padding:10px 16px;border-radius:8px;margin-top:15px}#status.warn{background:#fff1db;color:#88400b}canvas{display:block;width:100%;height:210px}.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.pair .panel{margin:0}.pair canvas{height:155px}summary{cursor:pointer;color:#006d64;font-weight:650}footer{margin:22px 0 40px}#live{color:#006d64}#stop{color:#ac3222}input{accent-color:#00786c}label{display:inline-block}#history{white-space:pre-wrap}#origin{font-weight:700;color:#006d64}
 @media(max-width:760px){.pair{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;gap:14px}b{font-size:22px}h1{font-size:26px}nav span{font-size:12px}}
 @media print{body{background:white}.controls,.actions,summary,details,#live{display:none}main{width:100%}nav strong{color:#123}nav{padding:0}canvas{height:155px}.panel,.metrics{break-inside:avoid;margin:8px 0;padding:10px}h1{margin:5px 0}.pair{grid-template-columns:1fr 1fr}.pair canvas{height:120px}footer{margin:6px}}
-[hidden]{display:none!important} #margin{color:#006d64} #footstats{white-space:pre-wrap} </style>
+[hidden]{display:none!important} #margin{color:#006d64} #footstats{white-space:pre-wrap} table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}th,td{text-align:right;border-bottom:1px solid #d9e4e8;padding:9px 5px}th:first-child,td:first-child{text-align:left}th{color:#456076;background:#f4f8fa}#agreement{font-weight:600}#margin{font-size:23px;letter-spacing:0}@media(max-width:550px){table{font-size:11px}td,th{padding:5px 2px}#margin{font-size:18px}}</style>
 <header><nav><strong>Knee<span>Motion</span></strong><span>ENGINEERING LAB &nbsp; / &nbsp; LOCAL SESSION</span></nav></header>
 <main>
 <div class=row><h1>Movement review</h1><div class=actions><button id=print>Print report</button><button id=features>Export features</button></div></div>
@@ -17,18 +17,23 @@
 <div class=actions><select id=mode aria-label="Sensor placement"><option value=knee>Thigh and shin</option><option value=feet>Both feet · research</option></select><label><input type=checkbox id=mic> Enable audio with permission</label><button class=primary id=start>Connect & record</button><button id=stop disabled>Stop</button></div></details>
 </section>
 <div id=status role=status></div>
-<section class=panel><h2 id=modeltitle>Research model</h2><b id=margin></b><p id=interpret></p>
+<section class=panel><h2 id=modeltitle>Research model</h2><b id=margin></b><div id=benchdetail hidden>
+<p id=agreement></p>
+<table><thead><tr><th>Research model</th><th>Mean AUC</th><th>Sensitivity</th><th>Specificity</th></tr></thead>
+<tbody><tr><td>Relative bands</td><td>0.819</td><td>67%</td><td>77%</td></tr>
+<tr><td>Original bands</td><td>0.651</td><td>56%</td><td>71%</td></tr></tbody></table>
+<small>20 repeats of five-fold cross-validation on the same 24 people. Model selection inside training folds gave 0.711 AUC. Neither model can identify the cause of impaired gait.</small></div><p id=interpret></p>
 <div class=actions id=local><label class=file>Load knee model<input type=file hidden id=uploadmodel accept=".json"></label><button id=unload>Remove local model</button></div></section>
 <section class=panel id=footpanel hidden><h2>Right foot acceleration magnitude (g)</h2><canvas id=rightfoot></canvas><h2>Left foot acceleration magnitude (g)</h2><canvas id=leftfoot></canvas><p id=footstats></p></section>
 <div id=kneepanel><section class=metrics><div>Relative excursion<b id=rom></b></div><div>Peak relative speed<b id=speed></b></div><div>Completed cycles<b id=count></b></div><div>First five cycles<b id=five></b></div></section>
-<section class=panel><div class=row><h2>Relative angle</h2><small>Degrees from starting pose</small></div><canvas id=motion></canvas></section>
+<section class=panel><div class=row><h2>Relative angle</h2><small>Degrees from starting pose</small></div><canvas id=motion></canvas><p id=consistency></p><small id=cyclelist></small></section>
 <div class=pair>
 <section class=panel><div class=row><h2>Sound envelope</h2><small id=level></small></div><canvas id=audio></canvas></section>
 <section class=panel><div class=row><h2>Sound spectrum</h2><small id=peak></small></div><canvas id=spec></canvas></section>
 </div>
 <section class=panel><h2>Compare recordings</h2><p class=muted>Pin a recording, then open another from the same rig and task. Differences describe the signals only.</p><div class=actions><button id=pin>Pin current</button><button id=clear>Clear reference</button></div><div id=history></div></section>
 </div><footer class=muted>Research prototype • No diagnosis or referral advice. Angle assumes aligned sensors. Cycle thresholds are experimental. Audio levels depend on microphone placement. No network uploads.</footer>
-</main><script src="analysis.js"></script><script src="screening.js"></script><script src="gait-model.js"></script>
+</main><script src="analysis.js"></script><script src="screening.js"></script><script src="gait-model.js"></script><script src="relative-model.js"></script>
 <script>
 const $=id=>document.getElementById(id),put=(id,x)=>$(id).textContent=String(x);
 let current,result,sound,reference,reader,recording=false;
@@ -75,8 +80,9 @@ function compare(){
 function showStatus(s,bad=false){put('status',s);$('status').className=bad?'warn':''}
 let localModel=null;
 function updateML(){
+ if(!current)return;
  const foot=!!(current.flags&32),model=foot?gaitModel:localModel;
- $('local').hidden=foot;
+ $('local').hidden=foot;$('benchdetail').hidden=!foot;put('agreement','');
  put('modeltitle',foot?'Foot gait study • KOA vs healthy controls':'Thigh and shin • five-cycle study');
  put('margin','Withheld');put('interpret','');
  try{
@@ -84,10 +90,23 @@ function updateML(){
   if(!model)throw Error('No matching knee model loaded. The gait classifier requires foot sensors. See SCREENING.md for local training.');
   if(!foot&&(current.source!=='ESP32 bench recording'||result.features.cycles!==5))
     throw Error('A fresh five-cycle ESP32 recording is required for a local model.');
-  const margin=infer(model,foot?'feet85-v1':'hinge5-v1',{...result.features,...sound.features});
+  if(foot){
+    const f=result.features,relative=normaliseBands(f);
+    const scores=[],problems=[];
+    for(const [m,x] of [[relativeModel,relative],[gaitModel,f]]){
+      try{scores.push(infer(m,'feet85-v1',x))}
+      catch(err){scores.push(null);problems.push(err.message)}
+    }
+    const fmt=x=>x===null?'withheld':(x>=0?'+':'')+x.toFixed(3);
+    put('margin',(current.source.includes('Synthetic')?'Simulated • ':'')+'Relative margin '+fmt(scores[0])+'  /  Original margin '+fmt(scores[1]));
+    put('agreement',problems.length?'Incomplete comparison. '+problems.join(' / '):
+      (scores[0]>=0)!==(scores[1]>=0)?'Models disagree. No combined result.':'Both scores fall on the same side of zero. They share the same training participants.');
+    put('interpret','Positive scores lean toward the knee OA cohort. Negative scores lean toward controls. These are not probabilities. The relative model also scored 6 of 9 hip OA participants above zero before range checks. Bench research only.');
+    return;
+  }
+  const margin=infer(model,'hinge5-v1',{...result.features,...sound.features});
   put('margin',(current.source.includes('Synthetic')?'Simulated input • ':'')+'Model margin '+margin.toFixed(3));
-  put('interpret',(foot?'Positive values lean toward the knee osteoarthritis cohort and negative values toward controls. Five-fold evaluation missed 6 of 15 cases and flagged 3 of 9 controls. ':'Local model. Positive values lean toward reference label 1. ')+
-      'This is an experimental classifier score, not a probability or a clinical decision. No validation on this device.');
+  put('interpret','Local model. Positive values lean toward reference label 1. Research only. No device validation.');
  }catch(e){put('interpret',e.message)}
 }
 $('uploadmodel').onchange=async e=>{
@@ -101,7 +120,16 @@ $('uploadmodel').onchange=async e=>{
 $('unload').onclick=()=>{localModel=null;updateML()};
 $('mode').onchange=()=>{$('mic').disabled=$('mode').value==='feet';if($('mic').disabled)$('mic').checked=false};
 $('walk').onclick=()=>show(footDemo());
+function invalidate(message){
+ put('margin','Withheld');put('interpret',message);put('agreement','');
+ $('benchdetail').hidden=true;$('print').disabled=true;$('features').disabled=true;
+ $('kneepanel').hidden=true;$('footpanel').hidden=true;
+ current=null;result=null;sound=null;
+ $('csv').disabled=true;$('save').disabled=true;
+ put('origin','No active recording');put('meta','');showStatus(message,true);
+}
 function show(d){
+ $('print').disabled=false;$('save').disabled=false;put('live','');
  const foot=!!(d.flags&32);
  if(foot){
    current=d;result=null;sound={};
@@ -123,6 +151,8 @@ function show(d){
  showStatus(f?'Motion checks passed. '+(a.issue||'Audio available for exploration.'):'Review recording • '+r.issues.join(' / '),!f||!!(d.pcm.length&&a.issue));
  put('rom',f?f.excursion_deg.toFixed(1)+'°':'—');put('speed',f?f.peak_relative_dps.toFixed(1)+'°/s':'—');
  put('count',f?f.cycles:'—');put('five',f?.five_cycles_s?f.five_cycles_s.toFixed(2)+' s':'—');
+ put('consistency',f?'Hinge-axis share '+f.hinge_axis_percent.toFixed(1)+'%'+(f.cycle_duration_cv_pct===null?'':' • Cycle time variation '+f.cycle_duration_cv_pct.toFixed(1)+'%'):'');
+ put('cyclelist',f?f.cycle_times_s.slice(0,10).map((v,i)=>'#'+(i+1)+'   '+v.toFixed(2)+' s, '+f.cycle_peaks_deg[i].toFixed(1)+'°').join('    /    '):'');
  put('peak',a.features?a.features.peak_hz.toFixed(1)+' Hz peak':'');put('level',a.features?a.features.level_dbfs.toFixed(1)+' dBFS':'');
  $('features').disabled=$('pin').disabled=!f;draw();compare();updateML();
 }
@@ -150,7 +180,7 @@ $('file').onchange=async e=>{
    d.source=String(d.source).includes('Synthetic')?'Synthetic • reopened':'Reopened session • origin unverified';show(d);
   }
   put('live','');
- }catch(ex){put('live','Open failed. Previous recording retained. '+ex.message)}
+ }catch(ex){invalidate('Open failed. '+ex.message)}
  e.target.value='';
 };
 $('stop').onclick=()=>{recording=false;reader?.cancel()};
@@ -161,7 +191,9 @@ $('start').onclick=async()=>{
   if(!navigator.serial)throw Error('Use Chrome or Edge on localhost.');
   $('start').disabled=true;port=await navigator.serial.requestPort();
   await port.open({baudRate:921600,bufferSize:65536});writer=port.writable.getWriter();reader=port.readable.getReader();
+  invalidate('New recording in progress. Model output paused.');
   recording=true;$('stop').disabled=false;
+  for(const id of ['mode','mic','demo','walk','fault','file'])$(id).disabled=true;
   put('live','Waiting for board…');
   let last=Date.now();
   const send=c=>writer.write(Uint8Array.of(c.charCodeAt(0)));
@@ -171,6 +203,7 @@ $('start').onclick=async()=>{
     const {value,done}=await reader.read();if(done){if(recording)stalled=true;break;}
     decoder.push(value,(row,pcm,flag)=>{
       if(d.rows.length>=(foot?6000:12000))return;
+      if((flag&40)!==(foot?40:mic?0:8)||(flag&~47)!==0)throw Error('Unexpected sensor mode in packet. Check firmware and start again.');
       last=Date.now();d.rows.push(row);d.flags|=flag;
       if(mic)d.pcm.push(...pcm);
     });
@@ -181,12 +214,14 @@ $('start').onclick=async()=>{
   if(foot!==!!(d.flags&32))throw Error('Firmware placement mismatch. Flash the matching sketch.');
   if(mic&&(d.flags&8))throw Error('Microphone mode mismatch');
   show(d);put('live','Capture ended');
- }catch(ex){put('live','Capture failed. Previous recording retained. '+ex.message)}
+ }catch(ex){put('live','');invalidate('Capture failed. '+ex.message)}
  finally{
   clearInterval(timer);clearInterval(timeout);recording=false;
   if(writer){try{await writer.write(new Uint8Array([88]))}catch{}writer.releaseLock()}
   if(reader){try{await reader.cancel()}catch{}reader.releaseLock();reader=null}
   if(port)try{await port.close()}catch{}
+  for(const id of ['mode','demo','walk','fault','file'])$(id).disabled=false;
+  $('mic').disabled=$('mode').value==='feet';
   $('stop').disabled=true;$('start').disabled=false;
  }
 };

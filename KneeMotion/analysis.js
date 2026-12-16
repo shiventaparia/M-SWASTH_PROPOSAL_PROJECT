@@ -72,6 +72,15 @@ function analyze(rows,flags=0){
     if(rows.some(r=>r.slice(j,j+3).some(x=>Math.abs(x)>39)||r.slice(j+3,j+6).some(x=>Math.abs(x)>498)))issues.push(label+" saturation");
     if(rows.every(r=>r.slice(j,j+6).every((v,k)=>v===rows[0][j+k])))issues.push(label+" channel frozen");
   }
+  // Estimate motion away from the intended hinge axis after removing stationary bias.
+  const energy=[5,6,7].map(k=>{
+    const diff=rows.map(r=>r[k+6]-r[k]);
+    const offset=mean(diff.slice(0,150));
+    return diff.slice(150).reduce((sum,v)=>sum+(v-offset)**2,0);
+  });
+  const total=energy[0]+energy[1]+energy[2];
+  const axisShare=total?energy[1]/total:0;
+  if(total>25*(n-150)&&axisShare<0.8)issues.push('Rotation off the hinge axis. Check both Y arrows and refit.');
   let a=orientation(rows,2),b=orientation(rows,8);
   const rel=b.map((v,i)=>v-a[i]),zero=mean(rel.slice(0,150));
   let angle=rel.map(x=>x-zero);
@@ -82,15 +91,22 @@ function analyze(rows,flags=0){
   if(issues.length)return {issues,t,rate,angle:[],features:null,cycles:[]};
   const dominant=Math.max(...angle)>=-Math.min(...angle)?1:-1;
   // Count only completed excursions: outward 20 degrees, return below 8.
-  let cycles=[],out=null,begin=0;
+  let cycles=[],out=null,begin=0,cyclePeak=0;const excursions=[];
   angle.forEach((v,i)=>{
     if(i<150)return;
     const x=v*dominant;
     if(out===null&&x<=8)begin=i;
-    if(out===null&&x>=20)out=i;
-    if(out!==null&&x<=8){if(t[i]-t[begin]>=0.35)cycles.push([t[begin],t[i]]);out=null}
+    if(out===null&&x>=20){out=i;cyclePeak=x}
+    if(out!==null)cyclePeak=Math.max(cyclePeak,x);
+    if(out!==null&&x<=8){if(t[i]-t[begin]>=0.35){cycles.push([t[begin],t[i]]);excursions.push(cyclePeak)}out=null}
   });
-  return {issues,t,rate,angle,cycles,features:{excursion_deg:Math.max(...angle)-Math.min(...angle),
+  const durations=cycles.map(([start,end])=>end-start);
+  const avg=durations.length?mean(durations):0;
+  return {issues,t,rate,angle,cycles,features:{
+    hinge_axis_percent:100*axisShare,
+    cycle_duration_cv_pct:durations.length>1?100*rms(durations.map(v=>v-avg))/avg:null,
+    cycle_peaks_deg:excursions,cycle_times_s:durations,
+    excursion_deg:Math.max(...angle)-Math.min(...angle),
     peak_relative_dps:peak,cycles:cycles.length,five_cycles_s:cycles.length>=5?cycles[4][1]-cycles[0][0]:null}};
 }
 // In-place radix-2 FFT on a 512-point Hann window.

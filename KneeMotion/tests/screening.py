@@ -46,6 +46,15 @@ with tempfile.TemporaryDirectory() as tmp:
     m=node("console.log(JSON.stringify(require('./gait-model')))")
     margin=(np.array(expected)-m['center'])/m['scale']@m['coef']+m['intercept']
     np.testing.assert_allclose(margin,actual[1],atol=1e-10)
+    relative=node("console.log(JSON.stringify(require('./relative-model')))")
+    features=json.dumps(dict(zip(m['features'],actual[0])))
+    relative_score=node("const s=require('./screening'),m=require('./relative-model');"
+                        "console.log(JSON.stringify(s.infer(m,'feet85-v1',s.normaliseBands("+features+"))))")
+    bands=np.array(expected)[::2]
+    norm=np.r_[bands/bands.sum(),np.array(expected)[1::2]/bands]
+    estimate=(norm-relative['center'])/relative['scale']@relative['coef']+relative['intercept']
+    np.testing.assert_allclose(relative_score,estimate,atol=1e-10)
+    print('Relative model parity passed',relative_score)
     print('2000 binary frames, DSP, mode rejection and margin passed',margin)
     for mode in ('knee','knee_audio'):
         manifest=Path(tmp)/'local.csv'

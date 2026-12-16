@@ -9,7 +9,8 @@ with sync_playwright() as p:
     assert page.inner_text('#count')=='5'
     page.screenshot(path='dashboard.png',full_page=True)
     page.click('#walk')
-    assert 'margin' in page.inner_text('#margin')
+    assert '-0.256' in page.inner_text('#margin')
+    assert 'disagree' in page.inner_text('#agreement')
     page.click('#demo')
     page.click('#pin')
     page.click('#fault')

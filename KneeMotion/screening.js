@@ -3,10 +3,20 @@
 const kneeKeys=['excursion_deg','peak_relative_dps','five_cycles_s'];
 const soundKeys=['peak_hz','level_dbfs'];
 const footKeys=['0_3','3_6','6_10'].flatMap(b=>['mean_'+b,'difference_'+b]);
+const relativeKeys=['share','asymmetry'].flatMap(stat=>['0_3','3_6','6_10'].map(k=>stat+'_'+k));
+function normaliseBands(f){
+ const raw=footKeys.map(k=>f[k]);
+ if(!raw.every(Number.isFinite)||raw.some((v,i)=>i%2?v<0:v<=0))throw Error('Invalid band strengths.');
+ const total=raw[0]+raw[2]+raw[4];
+ return Object.fromEntries(relativeKeys.map((k,i)=>{
+   const j=(i%3)*2;
+   return [k,i<3?raw[j]/total:raw[j+1]/raw[j]];
+ }));
+}
 function checkModel(m,protocol){
-  const names=protocol==='feet85-v1'?footKeys:m.mode==='knee_audio'?[...kneeKeys,...soundKeys]:kneeKeys;
+  const names=protocol==='feet85-v1'?(m.mode==='relative'?relativeKeys:footKeys):m.mode==='knee_audio'?[...kneeKeys,...soundKeys]:kneeKeys;
   if(m.schema!==1||m.protocol!==protocol||
-     !(protocol==='feet85-v1'?m.mode==='feet':['knee','knee_audio'].includes(m.mode))||
+     !(protocol==='feet85-v1'?['feet','relative'].includes(m.mode):['knee','knee_audio'].includes(m.mode))||
      JSON.stringify(m.features)!==JSON.stringify(names)||!Number.isFinite(m.intercept))
     throw Error('Incompatible model or sensor placement.');
   for(const key of ['coef','center','scale','low','high']){
@@ -101,4 +111,4 @@ function footDemo(){
   });
   return {rows,flags:40,pcm:[],source:'Synthetic • two foot channels'};
 }
-if(typeof module!=='undefined')module.exports={feet,footDemo,infer,loading,checkModel};
+if(typeof module!=='undefined')module.exports={normaliseBands,feet,footDemo,infer,loading,checkModel};

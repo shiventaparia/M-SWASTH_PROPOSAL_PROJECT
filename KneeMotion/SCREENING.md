@@ -1,10 +1,10 @@
 # KneeMotion screening research
 
-**Bench demonstration only.** The trained model distinguishes two small research cohorts. It missed 6 of 15 osteoarthritis cases and flagged 3 of 9 controls in internal cross-validation. It cannot rule out disease, diagnose a patient, select referrals or guide treatment. There is no clinical validation of the ESP32 system.
+**Bench demonstration only.** See [the new relative model and comparison of five candidates](EVALUATION.md). This page describes the original model. The trained model distinguishes two small research cohorts. It missed 6 of 15 osteoarthritis cases and flagged 3 of 9 controls in internal cross-validation. It cannot rule out disease, diagnose a patient, select referrals or guide treatment. There is no clinical validation of the ESP32 system.
 
 ## Run now
-1. Download the repository ZIP from this branch and extract it. Open KneeMotion/index.html in desktop Chrome or Edge. Keep its three JavaScript files alongside it. No server, training or Python installation is needed for demo playback.
-2. Select **Gait ML demo**. Two simulated foot channels run through the same feature and inference functions used after hardware capture. The signed model margin should be approximately +0.244. This is a pipeline check on simulated input. A margin is a signed distance in the classifier's decision function, not a calibrated probability. Zero separates the two fitted classes.
+1. Download the repository ZIP from this branch and extract it. Open KneeMotion/index.html in desktop Chrome or Edge. Keep its four JavaScript files alongside it. No server, training or Python installation is needed for demo playback.
+2. Select **Gait ML demo**. Two simulated foot channels run through the same feature and inference functions used after hardware capture. Expect +0.244 for original bands and −0.256 for relative bands. The disagreement is visible. This is a pipeline check on simulated input. A margin is a signed distance in the classifier's decision function, not a calibrated probability. Zero separates the two fitted classes.
 3. Select **Five-cycle demo**. The gait classifier must disappear. Select **Test a data gap** to verify the quality rejection. These switches prevent applying a foot model to a knee bend.
 4. For Web Serial, use Start-Windows.bat or python serve.py from this directory. Open http://127.0.0.1:8765/ in Chrome or Edge. Flash this version of firmware/KneeMotion/KneeMotion.ino following BUILD.md. Close the serial monitor.
 5. Under **Record from ESP32**, select the correct placement before connecting. Capture on a mechanical bench, then press **Stop**. Inference is automatic after capture. Use Save session for local replay. Do not walk attached to a USB development kit. A future study needs an independently reviewed untethered logger, mounting, sample synchronisation, consent and safety procedures.
@@ -43,7 +43,7 @@ Use Python 3.12 with scikit-learn 1.8.0 and NumPy 2.3.5 for the original environ
     python -m pip install -r requirements.txt
     python train.py feet ../private/features_dataset_final_with_speed.csv gait-rebuilt.js
 
-Compare the metrics and parameters with gait-model.js. The browser only loads gait-model.js. The checked-in model is an exploratory baseline. No third-party pickle files or code execution are needed.
+Compare the metrics and parameters with gait-model.js. The browser loads gait-model.js and relative-model.js. The checked-in model is an exploratory baseline. No third-party pickle files or code execution are needed.
 
 ## Train for the original hardware
 The original clinical CSV lacks paired sensor readings and independent outcomes. Do not reuse the circular label from Model_trial.py. The [sit-to-stand study](https://doi.org/10.1038/s43856-026-01537-2) used smartphone video. Its weights cannot be assumed to transfer to the wearable. These alternatives motivate separate evaluation.

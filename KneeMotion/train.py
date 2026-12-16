@@ -11,6 +11,7 @@ from sklearn.preprocessing import StandardScaler
 
 BANDS = ('0_3','3_6','6_10')
 FOOT = [f'{stat}_{band}' for band in BANDS for stat in ('mean','difference')]
+RELATIVE = ['share_'+b for b in BANDS]+['asymmetry_'+b for b in BANDS]
 KNEE = ['excursion_deg','peak_relative_dps','five_cycles_s']
 AUDIO = ['peak_hz','level_dbfs']
 REF = '8f2f894fa0842bfec565782fa5d1235fb9a829ac'
@@ -19,7 +20,7 @@ def records(path, mode):
     seen=set()
     with path.open(encoding='utf-8-sig',newline='') as stream:
         for row in csv.DictReader(stream):
-            if mode=='feet':
+            if mode in ('feet','relative'):
                 if row['cohort'] not in ('HS','KOA') or row['protocol']!='8.5m - uturn - 8.5m':
                     continue
                 subject=row['subject_id']
@@ -29,6 +30,11 @@ def records(path, mode):
                 for band in BANDS:
                     a,b=[float(row[f'{side}_li_mag_{band}']) for side in ('RF','LF')]
                     values.extend([(a+b)/2,abs(a-b)])
+                if mode=='relative':
+                    means=values[::2]
+                    if min(means)<=0:
+                        raise ValueError('Zero band intensity')
+                    values=[v/sum(means) for v in means]+[v/m for v,m in zip(values[1::2],means)]
             else:
                 subject=row['participant'].strip()
                 target=int(row['label'])
@@ -78,24 +84,25 @@ def fit(data,mode):
                  balanced_accuracy=float(balanced_accuracy_score(labels,scores>=0)),
                  sensitivity=float(tp/(tp+fn)),specificity=float(tn/(tn+fp)),
                  tn=int(tn),fp=int(fp),fn=int(fn),tp=int(tp))
-    return dict(schema=1,mode=mode,protocol='feet85-v1' if mode=='feet' else 'hinge5-v1',
-                features=FOOT if mode=='feet' else KNEE+(AUDIO if mode=='knee_audio' else []),
-                source=REF if mode=='feet' else 'local research cohort',
+    return dict(schema=1,mode=mode,protocol='feet85-v1' if mode in ('feet','relative') else 'hinge5-v1',
+                features=RELATIVE if mode=='relative' else FOOT if mode in ('feet','relative') else KNEE+(AUDIO if mode=='knee_audio' else []),
+                source=REF if mode in ('feet','relative') else 'local research cohort',
                 center=sc.mean_.tolist(),scale=sc.scale_.tolist(),coef=clf.coef_[0].tolist(),
                 intercept=float(clf.intercept_[0]),low=x.min(0).tolist(),high=x.max(0).tolist(),
                 evaluation=summary)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode',choices=('feet','knee','knee_audio'))
+    parser.add_argument('mode',choices=('feet','relative','knee','knee_audio'))
     parser.add_argument('data',type=Path)
     parser.add_argument('output',type=Path)
     args=parser.parse_args()
     model=fit(records(args.data,args.mode),args.mode)
     payload=json.dumps(model,indent=2,allow_nan=False)
-    if args.mode=='feet':
+    if args.mode in ('feet','relative'):
         if args.output.suffix!='.js':parser.error('Use a .js output for the bundled foot model')
-        payload='const gaitModel = '+payload+';\nif(typeof module!=="undefined") module.exports=gaitModel;'
+        name='relativeModel' if args.mode=='relative' else 'gaitModel'
+        payload='const '+name+' = '+payload+';\nif(typeof module!=="undefined") module.exports='+name+';'
     elif args.output.suffix!='.json':parser.error('Use a .json output for local knee models')
     args.output.write_text(payload+'\n',encoding='utf8')
     print(model['evaluation'])
