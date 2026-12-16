@@ -4,6 +4,7 @@
 #include "driver/i2s_std.h"
 #include "Frame.h"
 
+static constexpr char firmwareId[] = "kneemotion-km2-bench-acceptance-v1";
 static i2s_chan_handle_t rx;
 static int32_t slots[320];
 static Frame frame;
@@ -73,6 +74,10 @@ void loop(){
   while(Serial.available()){
     int c=Serial.read();
     if(c=='X') stopCapture();
+    if(c=='V'&&!running){
+      Serial.print("KM_FW ");
+      Serial.println(firmwareId);
+    }
     if(c=='K') lastCommand=millis();
     if((c=='A'||c=='M')&&!running){
       frame.seq=0; lastCommand=millis();
