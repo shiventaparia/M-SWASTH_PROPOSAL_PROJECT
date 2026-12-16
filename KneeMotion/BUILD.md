@@ -67,7 +67,7 @@ The board sends 360-byte frames at approximately 100 Hz. The serial line uses 92
 ASCII host controls are M for motion, A for motion with audio, K for keepalive and X for stop. The host converts accelerations to m/s². Older Stage 1 text firmware is compatible through CSV import only. It cannot stream into this new binary decoder. For existing recordings use the correct axis orientation and quiet start.
 
 ## Troubleshooting
-- No port available. Use a USB data cable, check the bridge driver and close programs holding the port. Use localhost in desktop Chrome or Edge.
+- No port available. Use a USB data cable, check the bridge driver and close programs holding the port. Open the 127.0.0.1 URL printed by the launcher in desktop Chrome or Edge.
 - IMU_ERROR. Verify AD0 straps and 3.3 V pull-ups. Confirm both addresses before resetting.
 - Repeated rate errors. Check the USB bridge and cable at 921600. Avoid long jumper wires and background serial readers.
 - Flat or inverted readings. A negative direction is allowed. Verify relative motion around Y and that both boards share the same orientation. A stationary thigh alone is acceptable.

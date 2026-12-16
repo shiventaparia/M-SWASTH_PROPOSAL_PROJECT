@@ -9,8 +9,14 @@ Two MPU6050 motion sensors, an ESP32-WROOM and optional INMP441 digital micropho
 1. Extract the ZIP. Open **index.html** in desktop Chrome or Edge with both JavaScript files beside it. The starting recording is synthetic.
 2. The generated input moves through 68° five times with a 625 Hz test tone. Expect about 67.8° excursion, five cycles, 89.1°/s peak relative speed and a 625 Hz peak. These are software fixtures.
 3. Click **Pin current**, then **Test a data gap**. Five missing samples force review and hide the measurements. Run **node examples/generate.js** to create synthetic CSV fixtures. Load **examples/steady.csv** to see motion alone.
-4. Use **Print report** and choose Save as PDF. Save session preserves both streams and device flags. Audio can include conversations. Save only authorised data. Refreshing the page clears in-memory history.
-5. For a real bench capture follow **BUILD.md**. On Windows with Python 3 installed, run **Start-Windows.bat** or run **py serve.py**. On macOS/Linux run **python3 serve.py**. Open http://127.0.0.1:8765/ in a desktop browser with Web Serial. Stop the server with Ctrl+C.
+4. Use **Print bench summary** and choose Save as PDF. It includes provenance, quality, motion estimates and the pinned comparison, but excludes audio and model outputs. Save session preserves both streams and device flags. Audio can include conversations. Save only authorised data. Refreshing the page clears in-memory history.
+5. For a real bench capture follow **BUILD.md**. On Windows with Python 3.8 or newer installed, run **Start-Windows.bat** or run **py serve.py**. On macOS/Linux run **python3 serve.py**. Open the printed local address in desktop Chrome or Edge. Stop the server with Ctrl+C.
+
+### Launcher checks
+- Run `python serve.py --check` to check the three dashboard files without starting the server. This does not check sensors or the USB connection.
+- If the default port is already occupied, run `python serve.py --port 0` and open the address it prints. Add `--no-browser` if you want to open it yourself.
+- The live capture button is unavailable when the dashboard is opened as a file. Demo mode, imports and exports still work. Use the local launcher to access the ESP32.
+- Maintainers: run `python tests/launcher.py` for a loopback HTTP smoke test.
 
 ## What the prototype can establish
 - Motion. The pitch filter assumes parallel sensor Y axes along a single hinge. The angle starts at zero. Excursion is the largest relative angle minus the smallest. Speed comes from the difference of the Y gyroscopes after removing initial bias. Timing spans the first departure through the fifth return. This is a threshold-based cycle estimate, not a clinical chair-rise time.

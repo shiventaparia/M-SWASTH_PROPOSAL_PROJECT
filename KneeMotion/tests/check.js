@@ -23,7 +23,7 @@ recover.push(corrupt,()=>n++);
 assert.equal(n,799);assert.equal(recover.bad,1);
 console.log('Motion, audio, CSV, fault handling, C++ frame, CRC, rollover and recovery passed');
 // Mock Web Serial with actual C++ packets, and invoke dashboard event handlers.
-const ui={},context={...a,...require("../screening"),console,confirm:()=>true,Uint8Array,window:{devicePixelRatio:1},
+const ui={},context={location:{protocol:'http:',hostname:'127.0.0.1'},...a,...require("../screening"),console,confirm:()=>true,Uint8Array,window:{devicePixelRatio:1},
  document:{getElementById(id){return ui[id]??={clientWidth:600,clientHeight:180,getContext:()=>new Proxy({},{get:()=>()=>{}})}}},
  setInterval,clearInterval,setTimeout};
 let reads=0,closed=false;
@@ -33,6 +33,7 @@ context.navigator={serial:{requestPort:async()=>({open:async()=>{},close:async()
  cancel:async()=>{},releaseLock(){}})}})}};
 let script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 vm.runInNewContext(script,context);
+assert(!ui.start.disabled);assert(ui.serialhelp.textContent.includes('Browser ready'));
 ui.demo.onclick();assert.equal(ui.count.textContent,'5');ui.pin.onclick();ui.fault.onclick();assert(ui.features.disabled);
 ui.demo.onclick();assert(ui.history.textContent.includes('change'));context.document.getElementById('mic').checked=true;
 (async()=>{
