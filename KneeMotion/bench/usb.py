@@ -28,13 +28,25 @@ def probe(port, firmware):
     # Opening the DevKit port can reset the ESP32. Stop any previous session
     # and discard boot text before asking for a fresh firmware marker.
     time.sleep(1.5)
-    port.write(b"X")
-    time.sleep(0.2)
-    port.reset_input_buffer()
-    port.write(b"V")
-    marker = read_line(port, time.monotonic() + 2)
-    if marker != b"KM_FW " + firmware.encode("ascii"):
-        raise DiagnosticError("Unexpected firmware. " + FLASH)
+    for attempt in range(2):
+        port.write(b"X")
+        time.sleep(0.2)
+        port.reset_input_buffer()
+        port.write(b"V")
+        deadline = time.monotonic() + 2
+        try:
+            marker = read_line(port, deadline)
+            # Some USB bridges deliver reset output after the input flush.
+            while marker in (b"", b"KM_READY", b"IMU_ERROR"):
+                marker = read_line(port, deadline)
+        except DiagnosticError:
+            if attempt:
+                raise
+            print("Waiting for the ESP32 to restart. Checking its firmware again.", flush=True)
+            continue
+        if marker != b"KM_FW " + firmware.encode("ascii"):
+            raise DiagnosticError("Unexpected firmware. " + FLASH)
+        break
     port.write(b"D")
     deadline = time.monotonic() + 3
     sensors = {}
@@ -73,5 +85,5 @@ def interpret(sensors):
         return "NO_RESPONSE", "Neither address acknowledged. " + WIRING
     if len(ready) == 1:
         return "SINGLE_ADDRESS", f"{ready[0]} readable. For a one-board check, repeat with the other module. " + AMBIGUOUS
-    return "BOTH_READABLE", ("Both addresses readable. After building the hinge, run R for dual-IMU "
+    return "BOTH_READABLE", ("Both addresses readable. Run M to check movement. With the hinge ready, run R for "
                              "acceptance and the remount test.")

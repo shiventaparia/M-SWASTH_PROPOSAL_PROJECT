@@ -22,3 +22,7 @@ jobs:
         run: py -3 tests/usb_bringup.py
       - name: Verify replay, error handling and evidence preservation
         run: py -3 tests/bench_kit.py
+      - name: Stage pinned Windows runtimes and verify checksums
+        run: py -3 -m bench.portable "$env:RUNNER_TEMP\stage"
+      - name: Run portable ZIP without system Python or Node on PATH
+        run: py -3 tests/portable_windows.py "$env:RUNNER_TEMP\stage"

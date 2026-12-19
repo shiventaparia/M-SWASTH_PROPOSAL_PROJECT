@@ -1,6 +1,17 @@
 # KneeMotion Windows bench kit
 
-Use the kit with the [mechanical reference hinge](fixture/README.md), a flashed ESP32 and two distinct operator codes. Keep the microphone disconnected and use a local Windows account and output folder. This protocol covers one paired fixture run.
+## First run on Windows
+
+Extract the entire ZIP to a short local path such as `C:\KneeMotion`. Double-click **Start-Bench-Windows.bat** inside the extracted folder. For the portable Windows x64 build, Python, pyserial and Node.js are included in `runtime`. Flashing still needs the Arduino tools and your board's USB driver. Keep the microphone disconnected.
+
+| Choose | What you need | What to look for |
+| --- | --- | --- |
+| **P** | PC only | `REPLAY_COMPLETE` checks the software using synthetic data |
+| **U** | Flashed ESP32, with zero, one or two modules | Check both address lines and WHO_AM_I |
+| **M** | Two wired modules free to rotate | `MOTION_CONFIRMED` for separate A and B movement |
+| **R** | [Mechanical hinge](fixture/README.md), two modules, gauge and two coded operators | Physical acceptance against provisional engineering limits |
+
+Each launch creates a separate local packet. Type **Q** at a prompt to abort. During capture, use **Ctrl+C**. Keep the console visible for the timed cues. Start with **P** before connecting hardware.
 
 ## USB sensor check before building the hinge
 
@@ -17,18 +28,29 @@ Use the ESP32-WROOM DevKit and a 3.3 V-compatible MPU6050 breakout with 3.3 V I�
 1. **One module today.** With soldered male headers on both boards, four female-to-female leads connect power, ground, SDA and SCL. Use a fifth lead from AD0 to a spare GND pin for A. Four suffice if the breakout already straps AD0 low. Test B alone at 0x69 with an available 3V3 connection for AD0. If the only 3V3 pin is occupied, use a proper splitter or wait for the breadboard. Leave INT, XDA and XCL open.
 2. **Two modules later.** Use a breadboard and male-ended leads to share the four connections in the table. Set the two AD0 straps separately. Plug USB back in after wiring so the firmware checks both sensors at boot.
 3. **Flash once.** Upload this kit's `firmware/KneeMotion/KneeMotion.ino` with Arduino-ESP32 3.1.3 and the ESP32 Dev Module target. Leave Frame.h beside it. Close Serial Monitor. An `IMU_ERROR` at startup is expected with fewer than two readable devices. The idle USB check still works. The same sketch runs full KM2 capture when both are ready.
-4. **Run.** Install Python 3.10+ and pyserial 3.5 as described below. In PowerShell from this folder run `.\Start-Bench-Windows.bat --usb`, or double-click the launcher and choose **U**. Enter the detected ESP32 COM port. USB mode needs no Node.js. It sends X to stop streaming, V for the firmware ID and D for one idle probe of each address. It never starts a motion or microphone stream.
+4. **Run.** Use the portable launcher or install dependencies as described below. In PowerShell from this folder run `.\Start-Bench-Windows.bat --usb`, or double-click the launcher and choose **U**. Enter the detected ESP32 COM port. USB mode needs no Node.js. It sends X to stop streaming, V for the firmware ID and D for one idle probe of each address. It never starts a motion or microphone stream.
 
-`NO_RESPONSE` means neither address acknowledged. `SINGLE_ADDRESS` means one address returned the expected identity and a complete motion register block. When two modules are wired, the same address on both, loose jumpers and an unpowered board can give the same observation. Test each alone and check AD0. Both addresses normally report WHO_AM_I **0x68**. `BOTH_READABLE` is the point to move on to the fixture workflow. A register read alone cannot establish accuracy, motion or independent streams. See the [MPU6050 register map, section 4.32](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map.pdf#page=45).
+`NO_RESPONSE` means neither address acknowledged. `SINGLE_ADDRESS` means one address returned the expected identity and a complete motion register block. When two modules are wired, the same address on both, loose jumpers and an unpowered board can give the same observation. Test each alone and check AD0. Both addresses normally report WHO_AM_I **0x68**. `BOTH_READABLE` means you can try the **M** check. A register read alone cannot establish accuracy, motion or independent streams. See the [MPU6050 register map, section 4.32](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map.pdf#page=45).
 
 Each attempt saves a local summary with physical acceptance **NOT_TESTED**. A busy port requires closing other serial apps. For an old or missing firmware reply check the selected port and upload the matching sketch. After unplugging, reconnect and recheck the port number before retrying.
 
-## Prepare and launch
+## Check movement without a hinge
 
-1. Extract the entire ZIP to a writable local Windows folder. Install Python 3.10 or newer, Node.js 18 or newer on PATH, and the USB-to-serial driver for the ESP32 board. Real mode uses pyserial 3.5. Replay needs only Python and Node.js. You can stage the Windows installers, driver and pyserial wheel on removable media before going offline.
-2. If pyserial needs to be installed on the offline PC, open PowerShell in the extracted directory and run `py -3 -m pip install --no-index --find-links .\wheels pyserial==3.5`. Use `python` in place of `py -3` if that is the Python command on this PC. Put the staged wheel in `wheels` if it was supplied separately. Install the USB driver and flash the supported [firmware](firmware/KneeMotion/KneeMotion.ino) before starting. Record the ID of the binary you flashed in the equipment log. Close Serial Monitor, browser serial capture and any other app using the port.
-3. Double-click **Start-Bench-Windows.bat**. Choose **U** for USB bring-up, **R** for the real mechanical fixture or **P** for the synthetic exercise. Real mode enumerates COM ports, checks for a USB device on the selected port, opens it at 921600 baud and requires a compatible firmware marker on all three captures. The dual-IMU check also requires valid CRCs, continuous timing and movement from both sensors. The kit runs locally without a browser or network connection.
-4. The console prints the packet path. The default parent is `%USERPROFILE%\KneeMotion Bench Runs`. For a different writable local parent, run `.\Start-Bench-Windows.bat --out "D:\Bench Runs"`. Each start creates a fresh UTC timestamp and UUID directory.
+Choose **M** or run `.\Start-Bench-Windows.bat --motion`. This automatically checks the firmware and both addresses before the 16-second KM2 motion check. If two boards are fixed to one breadboard, separate them with suitable jumper leads first, with USB unplugged. Use insulated supports, slack leads and one moving module at a time.
+
+1. Rest both modules on the table and press Enter. Wait for the first rotation cue.
+2. At 2 seconds, rotate A gently back and forth through roughly 30–45° several times. Leave B on the table. At 7 seconds, put A down.
+3. At 9 seconds, rotate B the same way. Leave A still. Put B down at 14 seconds and wait for the result.
+4. If the wrong module appears to move, check the labels against AD0. If both move, check whether wires are tugging the other module. Review the printed frame rate, CRC count and gyro spans. Repeat with a new run after correcting any problems.
+
+This check runs the existing dual-IMU acceptance rules. It also checks the middle three seconds of each movement. Relative to the median of the first 1.5 seconds, at least one gyro axis on the moving module must reach 20°/s in at least 15% of window samples. The stationary module may exceed 10°/s in at most 5%. The same quiet rule applies to the starting baseline. These are provisional troubleshooting thresholds. The summary records the measured fractions and physical **NOT_TESTED**. Only **R** evaluates hinge accuracy and remounts.
+
+## Setup and local storage
+
+- **Portable ZIP** uses its bundled runtimes offline. In manual review commands below, substitute `.\runtime\python.exe` for `py -3` and `.\runtime\node.exe` for `node`.
+- **Source or small ZIP** requires Python 3.10+ and pyserial 3.5 for USB or motion. For an offline installation with a staged wheel, run `py -3 -m pip install --no-index --find-links .\wheels pyserial==3.5`. Replay and the full bench workflow also require Node.js 18+ on PATH.
+- **Hardware** uses the matching [ESP32 sketch](firmware/KneeMotion/KneeMotion.ino) at 921600 baud. If `kneemotion-km2-usb-v2` is already flashed, the same firmware works for U, M and R. Close any other app using the port. Both motion workflows check the selected port and both sensor addresses before capture.
+- **Output** goes to `%USERPROFILE%\KneeMotion Bench Runs`. For a different writable local parent, run `.\Start-Bench-Windows.bat --out "D:\Bench Runs"`. Each start creates a fresh UTC timestamp and UUID directory.
 
 ## Real bench procedure
 
@@ -45,11 +67,18 @@ Each attempt saves a local summary with physical acceptance **NOT_TESTED**. A bu
 
 Raw evidence is off by default. Type **KEEP** in real mode to save clean CRC-validated motion frames under the packet's `motion` folder. The retained streams use a firmware marker header and contain zero microphone bytes in the audio field. Even with opt-in, a transport-invalid capture contributes diagnostic counts only. Summary JSON contains measurements and provenance only. Never use patient identifiers, names, or recordings. For frame-level review of a retained hold, run `node bench/hold_angles.js --motion "<packet>\motion\before.bin" -1 9 19 29 39` with the packet's recorded sign and the chosen stage file. The stored motion-frame SHA-256 covers those bytes after the header.
 
-Replay always displays **SYNTHETIC REPLAY** and sets the physical result to **NOT_TESTED**. The supplied fixture is generated locally from known nominal holds. Run `.\Start-Bench-Windows.bat --replay`, or generate input files in a new folder with `py -3 -m bench.synthetic D:\SyntheticCapture` from the extracted kit and pass that directory with `--replay D:\SyntheticCapture`. External replay input must have the synthetic firmware marker and the three expected capture names. This lets you exercise short, missing or damaged synthetic inputs safely. Exit code **0** means a readable USB address, physical PASS or REPLAY_COMPLETE, as identified in the packet. **1** means unsuccessful run and **2** means command usage or launcher setup failure.
+Replay always displays **SYNTHETIC REPLAY** and sets the physical result to **NOT_TESTED**. The supplied fixture is generated locally from known nominal holds. Run `.\Start-Bench-Windows.bat --replay`, or generate input files in a new folder with `py -3 -m bench.synthetic D:\SyntheticCapture` from the extracted kit and pass that directory with `--replay D:\SyntheticCapture`. External replay input must have the synthetic firmware marker and the three expected capture names. This lets you exercise short, missing or damaged synthetic inputs safely. Exit code **0** means a readable USB address, MOTION_CONFIRMED, physical PASS or REPLAY_COMPLETE, as identified in the packet. **1** means unsuccessful run and **2** means command usage or launcher setup failure.
 
 ## Build the offline ZIP
 
-From the branch's `KneeMotion` directory, run `py -3 -m bench.package_kit ..\KneeMotion-Bench.zip`. Optionally add `--pyserial-wheel "D:\Staged\pyserial-3.5-py2.py3-none-any.whl"` to include the staged wheel. Use `python3` instead of `py -3` on Linux. The command uses an explicit source list, fixed ZIP metadata and text line endings, and includes a SHA-256 manifest. It requires a new ZIP destination. It ships the launcher, bench code, fixture guides and templates, and firmware source. Stage Python, Node.js and the board's Windows driver separately. Existing results and recordings are outside the package source list.
+For portable Windows x64, run the following in the checkout's KneeMotion directory. Only the first command downloads dependencies. The builder checks the staged archives and licences against pinned SHA-256 values. The portable ZIP includes Python 3.13.12, pyserial 3.5 and Node.js 24.14.0.
+
+```powershell
+py -3 -m bench.portable ..\stage
+py -3 -m bench.package_kit ..\KneeMotion-Windows-x64.zip --portable ..\stage
+```
+
+For the smaller build, from the branch's `KneeMotion` directory, run `py -3 -m bench.package_kit ..\KneeMotion-Bench.zip`. Optionally add `--pyserial-wheel "D:\Staged\pyserial-3.5-py2.py3-none-any.whl"` to include the staged wheel. Use `python3` instead of `py -3` on Linux. The command uses an explicit source list, fixed ZIP metadata and text line endings, and includes a SHA-256 manifest. It requires a new ZIP destination. It ships the launcher, bench code, fixture guides and templates, and firmware source. Stage Python, Node.js and the board's Windows driver separately. Existing results and recordings are outside the package source list.
 
 Run the package and launcher checks from a checkout with `py -3 tests/bench_kit.py` or `python3 tests/bench_kit.py` on Linux.
 
@@ -57,7 +86,7 @@ Run `py -3 tests/usb_bringup.py` for simulated serial cases against the packaged
 
 ## Windows and physical verification
 
-First run **U** with the ESP32 alone, A alone, B alone and both together, powering down before each change. Check the reported addresses and identity against the table. Confirm the USB packet has no raw files and shows physical NOT_TESTED. Check a busy port, an older sketch and a disconnect during the query, then repeat with the matching sketch and both modules. Verify normal KM2 motion capture after diagnostics.
+First run **U** with the ESP32 alone, A alone, B alone and both together, powering down before each change. Check the reported addresses and identity against the table. Confirm the USB packet has no raw files and shows physical NOT_TESTED. Check a busy port, an older sketch and a disconnect during the query, then repeat with the matching sketch and both modules. Check **M** once with correctly timed movements and once moving the wrong module. Expect MOTION_CONFIRMED and RETRY respectively.
 
 1. Extract the built ZIP to a Windows folder with spaces. Disconnect networking and use Explorer to launch it. Run the built-in replay twice. Verify the console stays open, each result says `REPLAY_COMPLETE` and `NOT_TESTED`, and two distinct packet paths exist. Run the external replay with a missing or damaged file and verify `RETRY`.
 2. In real mode confirm that no board or an absent COM number yields `RETRY`. Use a second application to hold the correct port open and confirm the kit reports the access failure. Close the other app, re-launch and confirm the USB driver opens the correct port at 921600 baud. Verify the actual flashed firmware marker and both IMUs' motion during acceptance. Move only one sensor on a separate attempt and verify `RETRY`.
