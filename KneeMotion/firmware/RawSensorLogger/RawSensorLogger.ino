@@ -12,7 +12,9 @@ bool writeReg(uint8_t addr, uint8_t reg, uint8_t value) {
   Wire.beginTransmission(addr);
   Wire.write(reg);
   Wire.write(value);
-  return Wire.endTransmission() == 0;
+  int err = Wire.endTransmission();
+  if (err != 0) Serial.printf("# Addr 0x%02X: write reg 0x%02X failed (%d)\n", addr, reg, err);
+  return err == 0;
 }
 
 bool readRegs(uint8_t addr, uint8_t reg, uint8_t *data, uint8_t count) {
@@ -26,7 +28,10 @@ bool readRegs(uint8_t addr, uint8_t reg, uint8_t *data, uint8_t count) {
 
 bool startMPU(uint8_t addr) {
   uint8_t who = 0;
-  if (!readRegs(addr, 0x75, &who, 1)) return false;
+  if (!readRegs(addr, 0x75, &who, 1)) {
+    Serial.printf("# Addr 0x%02X: WHO_AM_I read failed\n", addr);
+    return false;
+  }
   if (who != 0x68 && who != 0x70) {
     Serial.printf("# Address 0x%02X: unsupported WHO_AM_I=0x%02X\n", addr, who);
     return false;
@@ -46,11 +51,11 @@ bool startMPU(uint8_t addr) {
   return true;
 }
 
-void printMPU(uint8_t addr, bool ready) {
+bool printMPU(uint8_t addr, bool ready) {
   uint8_t data[14];
   if (!ready || !readRegs(addr, 0x3B, data, 14)) {
     Serial.print(",NA,NA,NA,NA,NA,NA");
-    return;
+    return false;
   }
   for (int i = 0; i < 7; i++) {
     if (i == 3) continue; // Skip temperature
@@ -58,6 +63,7 @@ void printMPU(uint8_t addr, bool ready) {
     Serial.print(',');
     Serial.print(value);
   }
+  return true;
 }
 
 void setup() {
@@ -66,13 +72,9 @@ void setup() {
   Wire.setTimeOut(50);
   delay(1000);
 
-  // Allow time for both devices to settle, without hiding failures as zeros.
-  for (int attempt = 0; attempt < 10; ++attempt) {
-    if (!thighOK) thighOK = startMPU(THIGH);
-    if (!shinOK)  shinOK  = startMPU(SHIN);
-    if (thighOK && shinOK) break;
-    delay(250);
-  }
+  // Initialize once; loop retries failed sensors without resetting ESP32.
+  thighOK = startMPU(THIGH);
+  shinOK = startMPU(SHIN);
   Serial.print("# Thigh 0x68: ");
   Serial.println(thighOK ? "OK" : "INIT FAILED");
   Serial.print("# Shin 0x69: ");
@@ -82,15 +84,43 @@ void setup() {
 }
 
 void loop() {
-  static uint32_t last = 0;
+  static uint32_t last = 0, lastRetry = 0;
+  static uint8_t thighFailures = 0, shinFailures = 0;
   uint32_t now = millis();
+  if (now - lastRetry >= 2000) {
+    lastRetry = now;
+    if (!thighOK) {
+      thighOK = startMPU(THIGH);
+      thighFailures = 0;
+    }
+    if (!shinOK) {
+      shinOK = startMPU(SHIN);
+      shinFailures = 0;
+    }
+    now = millis();
+  }
   if (now - last < 20) {
     delay(1);
     return;
   }
   last = now; // Approximately 50 samples per second
   Serial.print(now);
-  printMPU(THIGH, thighOK);
-  printMPU(SHIN, shinOK);
+  bool thighReadOK = printMPU(THIGH, thighOK);
+  bool shinReadOK = printMPU(SHIN, shinOK);
   Serial.println();
+  // Reinitialize after three consecutive failed reads; preserve NA in the log.
+  if (thighOK) {
+    if (thighReadOK) thighFailures = 0;
+    else if (++thighFailures >= 3) {
+      thighOK = false;
+      Serial.println("# 0x68 data reads failed; retrying initialization");
+    }
+  }
+  if (shinOK) {
+    if (shinReadOK) shinFailures = 0;
+    else if (++shinFailures >= 3) {
+      shinOK = false;
+      Serial.println("# 0x69 data reads failed; retrying initialization");
+    }
+  }
 }
