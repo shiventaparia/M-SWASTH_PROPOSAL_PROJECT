@@ -2,6 +2,8 @@
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
+from urllib.error import HTTPError, URLError
+from time import sleep
 from zipfile import ZipFile
 
 PYTHON = "python-3.13.12-embed-amd64.zip"
@@ -53,8 +55,16 @@ if __name__ == "__main__":
     for name, (url, digest) in INPUTS.items():
         path = stage / name
         if not path.exists():
-            with urlopen(url, timeout=90) as stream:
-                data = stream.read()
+            for attempt in range(3):
+                try:
+                    with urlopen(url, timeout=90) as stream:
+                        data = stream.read()
+                    break
+                except (HTTPError, URLError, TimeoutError) as error:
+                    if attempt == 2 or (isinstance(error, HTTPError) and error.code not in (429, 500, 502, 503, 504)):
+                        raise
+                    print(f"Transient download failure for {name}; retry {attempt+1}/2", flush=True)
+                    sleep(2 ** (attempt+1))
             if sha256(data).hexdigest() != digest:
                 raise ValueError(f"Unexpected download for {name}.")
             with path.open("xb") as target:
