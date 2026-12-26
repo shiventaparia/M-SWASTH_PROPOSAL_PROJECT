@@ -28,7 +28,7 @@ class LauncherTest(unittest.TestCase):
                 conn = HTTPConnection(url.split("//", 1)[1].rstrip("/"), timeout=5)
                 try:
                     for route, name in [("/", "index.html"), ("/analysis.js", "analysis.js"),
-                                         ("/screening.js", "screening.js")]:
+                                         ("/screening.js", "screening.js"), ("/dashboard.js", "dashboard.js"), ("/serial.js", "serial.js")]:
                         conn.request("GET", route)
                         result = conn.getresponse()
                         self.assertEqual(result.status, 200)

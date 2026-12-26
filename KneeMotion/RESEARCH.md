@@ -59,3 +59,7 @@ The desktop C++ fixture uses the real packet structure and CRC. The JS test exer
 - [INMP441 digital microphone datasheet](https://invensense.tdk.com/wp-content/uploads/2015/02/INMP441.pdf)
 - [Web Serial API](https://developer.chrome.com/docs/capabilities/serial)
 - [Khokhlova et al., motion artefacts and knee sound sensor mounting](https://pubmed.ncbi.nlm.nih.gov/34892784/)
+
+
+## Small-cohort uncertainty
+train.py now reports 95% stratified participant bootstrap intervals for AUC and balanced accuracy using held-out participant predictions, and Wilson intervals for sensitivity and specificity. These conditional intervals do not capture refitting variability and can be misleading with only five participants per class or perfect separation; independent external validation remains necessary. No human cohort model is included. PCA protocol exports must be trained as a separate validated protocol rather than mixed with hinge5-v1.

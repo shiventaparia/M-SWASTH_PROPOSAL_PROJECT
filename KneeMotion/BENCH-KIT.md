@@ -49,7 +49,7 @@ This check runs the existing dual-IMU acceptance rules. It also checks the middl
 
 - **Portable ZIP** uses its bundled runtimes offline. In manual review commands below, substitute `.\runtime\python.exe` for `py -3` and `.\runtime\node.exe` for `node`.
 - **Source or small ZIP** requires Python 3.10+ and pyserial 3.5 for USB or motion. For an offline installation with a staged wheel, run `py -3 -m pip install --no-index --find-links .\wheels pyserial==3.5`. Replay and the full bench workflow also require Node.js 18+ on PATH.
-- **Hardware** uses the matching [ESP32 sketch](firmware/KneeMotion/KneeMotion.ino) at 921600 baud. If `kneemotion-km2-usb-v2` is already flashed, the same firmware works for U, M and R. Close any other app using the port. Both motion workflows check the selected port and both sensor addresses before capture.
+- **Hardware** uses the matching [ESP32 sketch](firmware/KneeMotion/KneeMotion.ino) at 921600 baud. If `kneemotion-km2-usb-v3` is already flashed, the same firmware works for U, M and R. Close any other app using the port. Both motion workflows check the selected port and both sensor addresses before capture.
 - **Output** goes to `%USERPROFILE%\KneeMotion Bench Runs`. For a different writable local parent, run `.\Start-Bench-Windows.bat --out "D:\Bench Runs"`. Each start creates a fresh UTC timestamp and UUID directory.
 
 ## Real bench procedure

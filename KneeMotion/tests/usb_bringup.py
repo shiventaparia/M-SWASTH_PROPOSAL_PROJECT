@@ -139,7 +139,7 @@ list_ports = SimpleNamespace(comports=lambda: [SimpleNamespace(device="COM12", v
         if case == "partial":
             reply = reply.split("KM_DIAG_END")[0]
         env = dict(os.environ, PYTHONPATH=str(kit.parent), CASE=case, REPLY=reply,
-                   FW="old" if case == "old" else "kneemotion-km2-usb-v2")
+                   FW="old" if case == "old" else "kneemotion-km2-usb-v3")
         if os.name == "nt":
             command = ["cmd.exe", "/d", "/c", "Start-Bench-Windows.bat"]
         else:
