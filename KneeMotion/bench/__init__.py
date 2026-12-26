@@ -1,1 +1,0 @@
-"""KneeMotion Windows bench kit."""
