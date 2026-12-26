@@ -56,6 +56,12 @@ function compare(){
 }
 function showStatus(s,bad=false){put('status',s);$('status').className=bad?'warn':''}
 let localModel=null;
+function featureRecord(){
+ if(!current||!result?.features)throw Error('Signal quality review required.');
+ return {protocol:featureProtocol(current.provenance.mode),source:current.source,
+  provenance:current.provenance,...result.features,...sound.features};
+}
+
 function updateML(){
  if(!current)return;
  const model=localModel;
@@ -63,18 +69,19 @@ function updateML(){
  try{
   if(!result?.features)throw Error('Signal quality review required.');
   if(!model)throw Error('No knee model loaded. Motion and sound analysis work independently. See RESEARCH.md for training.');
-  if((current.source!=='ESP32 bench recording'||result.features.cycles!==5||current.provenance.mode!=='fixed-y'))
-    throw Error('A fresh five-cycle ESP32 recording is required for a local model.');
-  const margin=infer(model,'hinge5-v1',{...result.features,...sound.features});
+  const record=featureRecord();
+  validateFeatureRecord(record);
+  if(model.protocol!==record.protocol)throw Error('Model protocol '+model.protocol+' does not match recording '+record.protocol+'.');
+  const margin=infer(model,record.protocol,record);
   put('margin',(current.source.includes('Synthetic')?'Simulated input • ':'')+'Model margin '+margin.toFixed(3));
-  put('interpret','Local model. Positive values lean toward reference label 1. Research only. No device validation.');
+  put('interpret','Local model ('+record.protocol+'). Positive values lean toward reference label 1. Research only. No device validation.');
  }catch(e){put('interpret',e.message)}
 }
 $('uploadmodel').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  try{
    if(file.size>50000)throw Error('File too large.');
-   const m=JSON.parse(await file.text());checkModel(m,'hinge5-v1');localModel=m;updateML();
+   const m=JSON.parse(await file.text());checkModel(m,m.protocol);localModel=m;updateML();
  }catch(err){localModel=null;updateML();put('live',err.message)}
  e.target.value='';
 };
@@ -99,6 +106,7 @@ function show(d){
  const a=(d.flags&16)?{issue:"Damaged serial frame"}:acoustic(d.pcm,d.flags);
  $('kneepanel').hidden=false;current=d;result=r;sound=a;$('csv').disabled=!!(d.flags&23);
  const f=r.features;
+ put('reportprotocol',mode==='uncalibrated'?'Uncalibrated':featureProtocol(mode));
  put('reportsource',d.source+' • '+d.rows.length+' samples • '+r.t.at(-1).toFixed(2)+' s');
  put('reporttrace',JSON.stringify(d.provenance));
  put('reportquality',f?'Motion quality checks passed.':'Measurements withheld: '+r.issues.join(' / '));
@@ -130,7 +138,7 @@ function download(name,text){
 $('print').onclick=()=>window.print();
 $('csv').onclick=()=>download('motion.csv',[header,...current.rows].map(r=>r.join(',')).join('\n'));
 $('save').onclick=()=>{if(!current.pcm.length||confirm("This file contains raw microphone samples. Save locally?"))download('session.json',JSON.stringify(current))};
-$('features').onclick=()=>download('features.json',JSON.stringify({protocol:current.provenance.mode==="pca"?"hinge5-pca-v2":"hinge5-v1",source:current.source,provenance:current.provenance,...result.features,...sound.features},null,2));
+$('features').onclick=()=>download('features.json',JSON.stringify(featureRecord(),null,2));
 $('pin').onclick=()=>{reference={features:result.features,source:current.source,mode:current.provenance.mode};compare()};
 $('clear').onclick=()=>{reference=null;compare()};
 $('demo').onclick=()=>show(simulated());
