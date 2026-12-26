@@ -55,13 +55,21 @@ flowchart LR
 
 | Evidence | Result | Scope |
 |---|---:|---|
-| Synthetic remount rotations 0–90° | ~0.18° mean absolute angle error | Ideal rigid hinge simulation, not hardware |
+| Stable synthetic mounting rotations 0–90° | ~0.18° MAE | Coordinate-transform control: same physical mounting during calibration and measurement; **not remount tolerance** |
+| Cross-axis remount 15° with stale calibration | 0.58° MAE; 3/3 accepted | Ideal synthetic hinge |
+| Cross-axis remount 20° with stale calibration | 0/3 accepted | Baseline/axis rejection |
+| Hinge-axis slip during capture, 10° | 4.59° MAE; 10.35° max error; 3/3 accepted | Important undetected failure mode |
+| Cross-axis remount 60° with fresh calibration | ~0.18° MAE | Ideal recalibration control |
 | Synthetic final gyro drift 6°/s | 1.15° MAE | Simulation |
 | Synthetic drift 12°/s; 2g added impulse; 1 dropped frame | Rejected | Engineering quality gates |
 | Optical mocap human-motion MAE / Bland–Altman | Not run | Data acquisition blocked; see validation plan |
 | Physical remount accuracy | Not tested in this change | Requires independent hinge and physical sensors |
 
-![Synthetic stress curves](KneeMotion/validation/stress.svg)
+![Stable mounting controls versus stale calibration and dynamic slipping](KneeMotion/validation/stress.svg)
+
+![Other synthetic stress controls](KneeMotion/validation/stress-faults.svg)
+
+PCA measurement exports now use a separate trainable/scorable hinge5-pca-v2 protocol. Fixed-Y models cannot score PCA recordings or vice versa. No pretrained human model is shipped. See [training and provenance rules](KneeMotion/RESEARCH.md).
 
 [Stress results and limits](KneeMotion/validation/stress-results.md) · [Public dataset validation protocol](KneeMotion/validation/README.md)
 
@@ -75,7 +83,7 @@ These assets were rendered by Chromium in the passing CI run, not captured from 
 
 ### Live browser demo
 
-[Open the live demo](https://shiventaparia.github.io/M-SWASTH_PROPOSAL_PROJECT/). Published via the dedicated gh-pages branch (static dashboard files only); the five-cycle example and missing-frame rejection were verified in the deployed browser. Live serial is deliberately local-only. Update the gh-pages snapshot after relevant UI changes.
+[Open the live demo](https://shiventaparia.github.io/M-SWASTH_PROPOSAL_PROJECT/). Published via the dedicated gh-pages branch (static dashboard files only); the five-cycle example and missing-frame rejection were verified in the deployed browser. Live serial is deliberately local-only. The gh-pages snapshot mirrors the protocol-aware model loader and scoring controls. The synthetic demo cannot score a local clinical model.
 
 ### Continuous checks
 

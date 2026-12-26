@@ -7,8 +7,9 @@ import numpy as np
 from sklearn.ensemble import IsolationForest, GradientBoostingClassifier
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.metrics import roc_auc_score
+from train import PROTOCOLS, validate_record, KNEE
 
-MOTION = ['excursion_deg', 'peak_relative_dps', 'cycles']
+MOTION = KNEE
 AUDIO = ['peak_hz', 'level_dbfs']
 
 def evaluate(features, labels, groups, folds=4):
@@ -45,7 +46,7 @@ def evaluate(features, labels, groups, folds=4):
     return {'participants':len(set(groups)), 'fold_auc':results,
             'mean_auc':{k:float(np.mean([r[k] for r in results])) for k in results[0]}}
 
-def run(path,folds):
+def run(path,folds,protocol=PROTOCOLS[0]):
     with path.open(encoding='utf-8-sig',newline='') as f:
         lines=list(csv.DictReader(f))
     matrix=[];labels=[];groups=[];used=set()
@@ -55,16 +56,16 @@ def run(path,folds):
             raise ValueError('Use unique feature files in the manifest directory')
         used.add(p)
         data=json.loads(p.read_text(encoding='utf8'))
-        if 'Synthetic' in data['source']:
-            raise ValueError('Synthetic examples cannot be study records')
+        validate_record(data,protocol)
         matrix.append([float(data[k]) for k in MOTION+AUDIO])
         labels.append(int(line['label']))
         groups.append(line['participant'].strip())
-    return evaluate(np.asarray(matrix),np.asarray(labels),np.asarray(groups),folds)
+    return {'protocol':protocol, **evaluate(np.asarray(matrix),np.asarray(labels),np.asarray(groups),folds)}
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('manifest',type=Path)
     cli.add_argument('--folds',type=int,default=4)
+    cli.add_argument('--protocol',choices=PROTOCOLS,default=PROTOCOLS[0])
     args=cli.parse_args()
-    print(json.dumps(run(args.manifest,args.folds),indent=2))
+    print(json.dumps(run(args.manifest,args.folds,args.protocol),indent=2))

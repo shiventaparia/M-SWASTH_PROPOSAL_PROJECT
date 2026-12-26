@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+from datetime import datetime, timezone
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
@@ -11,8 +12,41 @@ from sklearn.preprocessing import StandardScaler
 
 KNEE = ['excursion_deg','peak_relative_dps','five_cycles_s']
 AUDIO = ['peak_hz','level_dbfs']
+PROTOCOLS = ('hinge5-v1','hinge5-pca-v2')
+PCA_VERSION = 'hinge-pca-2.0'
 
-def records(path, mode):
+def _instant(value):
+    date = datetime.fromisoformat(value.replace('Z','+00:00'))
+    if date.tzinfo is None:
+        raise ValueError('Timestamp needs a timezone')
+    return date.astimezone(timezone.utc)
+
+def validate_record(item, protocol):
+    if protocol not in PROTOCOLS or item.get('protocol')!=protocol:
+        raise ValueError('Recording protocol does not match selected training protocol')
+    if item.get('cycles')!=5 or item.get('source')!='ESP32 bench recording':
+        raise ValueError('Require five completed cycles and an original ESP32 feature export')
+    p=item.get('provenance') or {}
+    if not isinstance(p,dict): raise ValueError('Invalid recording provenance')
+    if protocol=='hinge5-v1':
+        if p and p.get('mode')!='fixed-y':
+            raise ValueError('Fixed-Y protocol requires fixed-Y measurements')
+        return  # Pre-provenance legacy fixed-Y exports remain supported.
+    c=p.get('calibration') or {}
+    try:
+        valid=(p.get('mode')=='pca' and p.get('analysis_version')==PCA_VERSION
+            and c.get('version')==PCA_VERSION and c.get('source')=='ESP32 bench recording'
+            and isinstance(p.get('firmware'),str) and bool(p['firmware'])
+            and c.get('firmware')==p['firmware'] and len(c.get('frames',[]))==2
+            and _instant(c['recorded_at'])<=_instant(c['created_at'])<=_instant(p['recorded_at']))
+    except (TypeError, ValueError, AttributeError, KeyError):
+        valid=False
+    if not valid:
+        raise ValueError('PCA requires matching live calibration, firmware, analysis version and timestamps; recalibrate and record again')
+
+
+def records(path, mode, protocol=PROTOCOLS[0]):
+    if protocol not in PROTOCOLS: raise ValueError("Unsupported protocol")
     seen=set()
     with path.open(encoding='utf-8-sig',newline='') as stream:
         for row in csv.DictReader(stream):
@@ -22,8 +56,7 @@ def records(path, mode):
             if not key.is_relative_to(path.parent.resolve()) or key.suffix!='.json':
                 raise ValueError('Expected local feature JSON under the manifest directory')
             item=json.loads(key.read_text(encoding='utf8'))
-            if item.get('protocol')!='hinge5-v1' or item.get('cycles')!=5 or item.get('source')!='ESP32 bench recording':
-                raise ValueError('Require five completed cycles and an original ESP32 feature export')
+            validate_record(item, protocol)
             values=[float(item[k]) for k in KNEE+(AUDIO if mode=='knee_audio' else [])]
             if key in seen or not subject or target not in (0,1) or not np.isfinite(values).all():
                 raise ValueError('Duplicate recording, invalid label, ID or signal')
@@ -52,7 +85,8 @@ def uncertainty(labels,scores,seed=42,repetitions=4000):
                 sensitivity=wilson(tp,tp+fn),specificity=wilson(tn,tn+fp),
                 limitation='Conditional on CV predictions; not independent external validation or refit uncertainty.')
 
-def fit(data,mode):
+def fit(data,mode,protocol=PROTOCOLS[0]):
+    if protocol not in PROTOCOLS: raise ValueError("Unsupported protocol")
     groups={}
     for s,y,v in data:
         if s in groups and groups[s][0]!=y:
@@ -88,7 +122,8 @@ def fit(data,mode):
                  tn=int(tn),fp=int(fp),fn=int(fn),tp=int(tp),
                  confidence_intervals=uncertainty(labels,scores),
                  warning="Small independent cohorts yield unstable performance estimates; external validation required.")
-    return dict(schema=1,mode=mode,protocol='hinge5-v1',
+    return dict(schema=1,mode=mode,protocol=protocol,
+                **({'analysis_version':PCA_VERSION} if protocol==PROTOCOLS[1] else {}),
                 features=KNEE+(AUDIO if mode=='knee_audio' else []),
                 source='local research cohort',
                 center=sc.mean_.tolist(),scale=sc.scale_.tolist(),coef=clf.coef_[0].tolist(),
@@ -100,8 +135,9 @@ if __name__=='__main__':
     parser.add_argument('mode',choices=('knee','knee_audio'))
     parser.add_argument('data',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--protocol',choices=PROTOCOLS,default=PROTOCOLS[0],help='Select one protocol; mixed data are rejected')
     args=parser.parse_args()
-    model=fit(records(args.data,args.mode),args.mode)
+    model=fit(records(args.data,args.mode,args.protocol),args.mode,args.protocol)
     payload=json.dumps(model,indent=2,allow_nan=False)
     if args.output.suffix!='.json':parser.error('Use a .json output for local knee models')
     args.output.write_text(payload+'\n',encoding='utf8')

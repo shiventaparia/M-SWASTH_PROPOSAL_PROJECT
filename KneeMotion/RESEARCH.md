@@ -9,6 +9,13 @@ After approvals, define one task, placement, side, timing protocol and independe
     python train.py knee ../private/manifest.csv ../private/local-knee.json
     python train.py knee_audio ../private/manifest.csv ../private/local-audio.json
 
+For PCA, use a separate manifest and a model explicitly declaring the PCA protocol:
+
+    python train.py knee ../private/pca-manifest.csv ../private/local-pca.json --protocol hinge5-pca-v2
+    python train.py knee_audio ../private/pca-manifest.csv ../private/local-pca-audio.json --protocol hinge5-pca-v2
+
+The default remains hinge5-v1 for existing fixed-Y exports. Mixing protocols rejects the manifest instead of silently excluding rows. The browser validates the model's own protocol on load and requires an exact recording-protocol match on inference. PCA model artifacts carry the current analysis version (hinge-pca-2.0); existing fixed-Y artifacts remain supported. PCA feature exports must be from a fresh, quality-passing five-cycle ESP32 recording and include live two-sensor calibration provenance (same firmware/version; calibration before measurement). Imported, synthetic and reopened data cannot score or train as original live evidence. JSON provenance is editable, not authenticated. Motion-only is preferred; the knee_audio mode needs actual valid audio.
+
 Use the second command only for matched audio data. The first uses excursion, peak relative angular speed and time across five cycles. The second adds spectral peak and sound level. Choose **Load knee model**, then make a fresh five-cycle recording. The browser accepts coefficient JSON only. Independent validation remains necessary. The model loader cannot establish clinical provenance. Keep any research recordings private. The companion research.py compares exploratory algorithms separately.
 
 ## Engineering review
@@ -33,6 +40,8 @@ Use only authorised, independently labelled data. The scripts implement research
 
        python -m pip install -r requirements.txt
        python research.py path/to/manifest.csv --folds 4
+
+   For PCA data, use the distinct PCA manifest with `--protocol hinge5-pca-v2`. The exploratory comparison uses five-cycle duration, not a constant cycle count, and the same provenance checks as train.py.
 
 5. The command reports fold and mean participant-level ROC AUC. Each training fold fits an Isolation Forest on reference subjects only and a gradient-boosted tree classifier on both groups. The same held-out people test motion alone and motion plus audio. Repeats are averaged per participant before scoring. The script uses scikit-learn gradient boosting in place of XGBoost to reduce dependencies. Five-cycle duration is excluded so that incomplete cycles do not require fabricated times.
 6. At least four independent people in each group are required for four folds, and each fold needs both groups. This is a computational minimum only. Determine study size separately. The code cannot verify consent, actual provenance or label independence. No external test set or calibration is implied. A clinic or microphone difference can masquerade as a health signal. Assess these confounders and validate independently before considering clinical use.
@@ -62,4 +71,4 @@ The desktop C++ fixture uses the real packet structure and CRC. The JS test exer
 
 
 ## Small-cohort uncertainty
-train.py now reports 95% stratified participant bootstrap intervals for AUC and balanced accuracy using held-out participant predictions, and Wilson intervals for sensitivity and specificity. These conditional intervals do not capture refitting variability and can be misleading with only five participants per class or perfect separation; independent external validation remains necessary. No human cohort model is included. PCA protocol exports must be trained as a separate validated protocol rather than mixed with hinge5-v1.
+train.py now reports 95% stratified participant bootstrap intervals for AUC and balanced accuracy using held-out participant predictions, and Wilson intervals for sensitivity and specificity. These conditional intervals do not capture refitting variability and can be misleading with only five participants per class or perfect separation; independent external validation remains necessary. No human cohort model is included. PCA protocol exports are trained as a separate protocol rather than mixed with hinge5-v1. The synthetic browser/trainer integration tests verify format and scoring only, not clinical effectiveness.
