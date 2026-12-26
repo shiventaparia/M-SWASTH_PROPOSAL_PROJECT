@@ -1,5 +1,7 @@
 # Bench build and verification
 
+Before building the hinge, run `.\Start-Bench-Windows.bat --usb` for the [one- or two-module wiring and USB check](BENCH-KIT.md#usb-sensor-check-before-building-the-hinge).
+
 ## Parts for one rig
 | Quantity | Part | Selection detail |
 | --- | --- | --- |
@@ -36,7 +38,7 @@ Addresses must be 0x68 and 0x69. Leave MPU INT, XDA and XCL unused. L/R low sele
 
    Replace COM5 with the board port. On reset the board prints KM_READY or IMU_ERROR at 921600 baud. Close the serial monitor before opening the dashboard.
 3. Start with both boards flat, Z up, their positive X arrows pointing the same way along the jig. Place the Y axes parallel to the hinge pin. Rotation must be about Y. The sensor faces must remain in the same orientation convention. Secure all cables. Keep the microphone disabled for the first run.
-4. Run the local server described in README.md. Expand **Record from ESP32**, choose **Connect & record**, then select the board. Wait for the sample timer, keep still for 2 seconds, then move the hinge slowly through five full excursions and return. Press **Stop**. Analysis runs after capture ends. A motion-only run requires no microphone. Maximum 12,000 frames.
+4. Run the local server described in README.md. For the original aligned mechanical fixture protocol, explicitly select **Fixed-Y fixture mode**; otherwise follow the separate locked-hinge PCA calibration in README.md before capture. Expand **Record from ESP32**, choose **Connect & record**, then select the board. Wait for the sample timer, keep still for 2 seconds, then move the hinge slowly through five full excursions and return. Hold still for at least one second. Press **Stop**. Analysis runs after capture ends. A motion-only run requires no microphone. Maximum 12,000 frames.
 5. Inspect the graph and save the JSON. Repeat with microphone enabled in a quiet, authorised setting. An INMP441 may capture speech. The board only enables its audio clock after the A command. Close the recording explicitly. A missing keepalive stops capture after about three seconds.
 
 ## Windows bench kit

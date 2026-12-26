@@ -4,13 +4,13 @@
 #include "driver/i2s_std.h"
 #include "Frame.h"
 
-static constexpr char firmwareId[] = "kneemotion-km2-bench-acceptance-v1";
+static constexpr char firmwareId[] = "kneemotion-km2-usb-v3";
 static i2s_chan_handle_t rx;
 static int32_t slots[320];
 static Frame frame;
 static volatile uint32_t overflowCount = 0;
 static uint32_t seen = 0;
-static bool running = false, audio = false;
+static bool running = false, audio = false, imuReady = false;
 static uint32_t lastCommand = 0;
 
 static bool IRAM_ATTR overflow(i2s_chan_handle_t, i2s_event_data_t*, void*) {
@@ -39,18 +39,50 @@ static bool readIMU(uint8_t a, unsigned start) {
   }
   return true;
 }
+// AD0 selects the bus address. Both MPU6050s should report WHO_AM_I 0x68.
+static bool probeIMU(uint8_t address, unsigned offset, bool report) {
+  Wire.beginTransmission(address);
+  uint8_t status = Wire.endTransmission();
+  int identity = -1;
+  bool readable = false;
+  if (status == 0) {
+    Wire.beginTransmission(address);
+    Wire.write(0x75);
+    if (Wire.endTransmission(false) == 0 && Wire.requestFrom(address, (uint8_t)1) == 1) {
+      identity = Wire.read();
+      if (identity == 0x68 && initIMU(address)) {
+        delay(10);
+        readable = readIMU(address, offset);
+      }
+    }
+  }
+  if (report) {
+    Serial.printf("KM_IMU %02X %u %d %u\r\n", address, status, identity, readable ? 1 : 0);
+  }
+  return readable;
+}
 static void stopCapture(){
   running=false;
   if(audio) i2s_channel_disable(rx);
   audio=false;
 }
-void setup(){
-  Serial.begin(921600);
-  Wire.begin(21,22,400000);
-  Wire.setTimeOut(8);
-  if(!initIMU(0x68)||!initIMU(0x69)){
-    Serial.println("IMU_ERROR"); return;
+static bool checkIMUs(bool report) {
+  bool thigh = false, shin = false;
+  for (int attempt=0; attempt<3; ++attempt) {
+    thigh = probeIMU(0x68, 0, false);
+    shin = probeIMU(0x69, 6, false);
+    if (thigh && shin) break;
+    delay(100);
   }
+  if (report) { // Last report reflects a fresh read, not an earlier success.
+    thigh = probeIMU(0x68, 0, true);
+    shin = probeIMU(0x69, 6, true);
+    Serial.println("KM_DIAG_END");
+  }
+  return thigh && shin;
+}
+static void initAudio() {
+  if (rx) return;
   i2s_chan_config_t ch=I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0,I2S_ROLE_MASTER);
   ch.dma_frame_num=160;
   ch.dma_desc_num=6;
@@ -67,10 +99,15 @@ void setup(){
   i2s_event_callbacks_t cb={};
   cb.on_recv_q_ovf=overflow;
   ESP_ERROR_CHECK(i2s_channel_register_event_callback(rx,&cb,nullptr));
-  Serial.println("KM_READY");
+}
+void setup(){
+  Serial.begin(921600);
+  Wire.begin(21,22,400000);
+  Wire.setTimeOut(8);
+  imuReady = checkIMUs(false);
+  Serial.println(imuReady ? "KM_READY" : "IMU_ERROR");
 }
 void loop(){
-  if(!rx){delay(100);return;}
   while(Serial.available()){
     int c=Serial.read();
     if(c=='X') stopCapture();
@@ -78,11 +115,16 @@ void loop(){
       Serial.print("KM_FW ");
       Serial.println(firmwareId);
     }
+    if (c == 'D' && !running) {
+      imuReady = checkIMUs(true);
+    }
+    // Partial rigs answer V and D. Recheck only on explicit capture request, not during streaming.
     if(c=='K') lastCommand=millis();
     if((c=='A'||c=='M')&&!running){
+      if (!imuReady) { imuReady=checkIMUs(false); if (!imuReady) continue; }
       frame.seq=0; lastCommand=millis();
       audio=c=='A';
-      if(audio) ESP_ERROR_CHECK(i2s_channel_enable(rx));
+      if(audio) { initAudio(); ESP_ERROR_CHECK(i2s_channel_enable(rx)); }
       running=true; seen=overflowCount;
     }
   }
@@ -107,6 +149,7 @@ void loop(){
   frame.us=micros();
   if(!readIMU(0x68,0)) frame.flags|=1;
   if(!readIMU(0x69,6)) frame.flags|=2;
+  if(frame.flags&3) imuReady=false;
   frame.crc=crc16((const uint8_t*)&frame,sizeof(Frame)-2);
   Serial.write((const uint8_t*)&frame,sizeof(frame));
   frame.seq++;

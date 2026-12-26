@@ -8,6 +8,8 @@ import webbrowser
 ROUTES = {
     "/": ("index.html", "text/html"),
     "/analysis.js": ("analysis.js", "text/javascript"),
+    "/dashboard.js": ("dashboard.js", "text/javascript"),
+    "/serial.js": ("serial.js", "text/javascript"),
     "/screening.js": ("screening.js", "text/javascript"),
 }
 BASE = Path(__file__).resolve().parent

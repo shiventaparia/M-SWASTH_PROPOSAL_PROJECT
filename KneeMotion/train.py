@@ -30,6 +30,28 @@ def records(path, mode):
             seen.add(key)
             yield subject,target,values
 
+def uncertainty(labels,scores,seed=42,repetitions=4000):
+    # Stratified participant bootstrap of held-out scores, not trial bootstrap.
+    # Conditional on these fitted CV models; does not include retraining uncertainty.
+    rng=np.random.default_rng(seed)
+    groups=[np.flatnonzero(labels==i) for i in (0,1)]
+    estimates=[]
+    for _ in range(repetitions):
+        i=np.concatenate([rng.choice(g,len(g),replace=True) for g in groups])
+        estimates.append((roc_auc_score(labels[i],scores[i]),
+                          balanced_accuracy_score(labels[i],scores[i]>=0)))
+    def wilson(success,total):
+        z=1.95996398454; p=success/total; d=1+z*z/total
+        center=(p+z*z/(2*total))/d
+        radius=z*np.sqrt(p*(1-p)/total+z*z/(4*total*total))/d
+        return [float(max(0,center-radius)),float(min(1,center+radius))]
+    tn,fp,fn,tp=confusion_matrix(labels,scores>=0).ravel()
+    bounds=np.percentile(estimates,[2.5,97.5],axis=0).T.tolist()
+    return dict(level=.95,method='stratified participant bootstrap of fixed out-of-fold predictions; Wilson for sensitivity/specificity',
+                repetitions=repetitions,seed=seed,auc=bounds[0],balanced_accuracy=bounds[1],
+                sensitivity=wilson(tp,tp+fn),specificity=wilson(tn,tn+fp),
+                limitation='Conditional on CV predictions; not independent external validation or refit uncertainty.')
+
 def fit(data,mode):
     groups={}
     for s,y,v in data:
@@ -63,7 +85,9 @@ def fit(data,mode):
                  auc=float(roc_auc_score(labels,scores)),
                  balanced_accuracy=float(balanced_accuracy_score(labels,scores>=0)),
                  sensitivity=float(tp/(tp+fn)),specificity=float(tn/(tn+fp)),
-                 tn=int(tn),fp=int(fp),fn=int(fn),tp=int(tp))
+                 tn=int(tn),fp=int(fp),fn=int(fn),tp=int(tp),
+                 confidence_intervals=uncertainty(labels,scores),
+                 warning="Small independent cohorts yield unstable performance estimates; external validation required.")
     return dict(schema=1,mode=mode,protocol='hinge5-v1',
                 features=KNEE+(AUDIO if mode=='knee_audio' else []),
                 source='local research cohort',

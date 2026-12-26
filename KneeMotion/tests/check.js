@@ -26,19 +26,26 @@ console.log('Motion, audio, CSV, fault handling, C++ frame, CRC, rollover and re
 const ui={},context={location:{protocol:'http:',hostname:'127.0.0.1'},...a,...require("../screening"),console,confirm:()=>true,Uint8Array,window:{devicePixelRatio:1},
  document:{getElementById(id){return ui[id]??={clientWidth:600,clientHeight:180,getContext:()=>new Proxy({},{get:()=>()=>{}})}}},
  setInterval,clearInterval,setTimeout};
-let reads=0,closed=false;
+let reads=0,closed=false,pending=[],failure=false,commands=[];
 context.navigator={serial:{requestPort:async()=>({open:async()=>{},close:async()=>{closed=true},
- writable:{getWriter:()=>({write:async()=>{},releaseLock(){}})},
- readable:{getReader:()=>({read:async()=>{if(!reads++)return {value:b};ui.stop.onclick();return {done:true}},
+ writable:{getWriter:()=>({write:async data=>{
+ const c=String.fromCharCode(...data);commands.push(c);
+ if(c==='V')pending.push(Buffer.from('KM_FW kneemotion-km2-usb-v3\r\n'));
+ if(c==='D')pending.push(Buffer.from('KM_IMU 68 0 104 1\r\n'+(failure?'KM_IMU 69 2 -1 0':'KM_IMU 69 0 104 1')+'\r\nKM_DIAG_END\r\n'));
+},releaseLock(){}})},
+ readable:{getReader:()=>({read:async()=>{if(pending.length)return {value:pending.shift()};if(!reads++)return {value:b};ui.stop.onclick();return {done:true}},
  cancel:async()=>{},releaseLock(){}})}})}};
-let script=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
-vm.runInNewContext(script,context);
+context.setTimeout=(fn,ms)=>setTimeout(fn,ms===1500?0:ms);context.clearTimeout=clearTimeout;
+vm.runInNewContext(fs.readFileSync('dashboard.js','utf8'),context);
+vm.runInNewContext(fs.readFileSync('serial.js','utf8'),context);
 assert(!ui.start.disabled);assert(ui.serialhelp.textContent.includes('Browser ready'));
 ui.demo.onclick();assert.equal(ui.count.textContent,'5');ui.pin.onclick();ui.fault.onclick();assert(ui.features.disabled);
-ui.demo.onclick();assert(ui.history.textContent.includes('change'));context.document.getElementById('mic').checked=true;
+ui.demo.onclick();assert(ui.history.textContent.includes('change'));context.document.getElementById('mic').checked=true;ui.legacy.checked=true;
 (async()=>{
  await ui.start.onclick();assert(closed);assert.equal(ui.count.textContent,'2');assert.equal(ui.origin.textContent,'ESP32 bench recording');
- assert(ui.peak.textContent.includes('1000'));
+ assert(ui.peak.textContent.includes('1000'));assert(ui.reporttrace.textContent.includes('kneemotion-km2-usb-v3'));
+ assert(commands.indexOf('V')<commands.indexOf('D')&&commands.indexOf('D')<commands.indexOf('A'));
+ failure=true;await ui.start.onclick();assert(ui.status.textContent.includes('0x69'));assert(ui.save.disabled);failure=false;
  // Reject a legacy bilateral packet even when the CRC is valid.
  reads=0;
  const packet=b.subarray(3600,3960);
